@@ -25,7 +25,7 @@ export const Route = createFileRoute("/todays-plan")({
     ],
   }),
   component: TodaysPlanPage,
-);
+});
 
 const nutritionGlance = [
   { label: "Energy", value: "Well covered", bar: 0.8 },
