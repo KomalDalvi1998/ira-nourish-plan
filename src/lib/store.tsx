@@ -2,25 +2,39 @@
  * App store — a lightweight context provider holding the session state that
  * demo services read and write.
  *
- * Persistence strategy: for the first build, everything lives in memory and
- * mirrors the future Supabase tables 1:1 (see src/lib/types.ts). When Lovable
- * Cloud is enabled, swap these state writes for DB mutations — components only
- * ever talk to `useApp()`.
+ * The central baby profile lives here once (`baby`); age labels are derived
+ * from `birthDate` at read time so every screen stays consistent. Persistence
+ * strategy: for now everything lives in memory and mirrors the future
+ * Supabase tables 1:1 (see src/lib/types.ts). When Lovable Cloud is enabled,
+ * swap these state writes for DB mutations — components only ever talk to
+ * `useApp()`.
  */
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import {
   demoBaby,
+  notifications as seedNotifications,
   pantryItems as seedPantry,
   recentMealLogs,
   shoppingList as seedShopping,
   todayReminders,
   tomorrowReminders,
+  repeatReminders,
 } from "./demo-data";
 import { parsePantryText } from "./ai/pantry-parser";
+import { shortAge } from "./baby";
 import type {
   BabyProfile,
+  IraNotification,
   MealLog,
+  OnboardingDraft,
   PantryItem,
   Reminder,
   ShoppingItem,
@@ -32,6 +46,11 @@ interface AppState {
   shoppingList: ShoppingItem[];
   mealLogs: MealLog[];
   reminders: Reminder[];
+  notifications: IraNotification[];
+  unreadNotifications: number;
+  onboarded: boolean;
+  updateBaby: (patch: Partial<BabyProfile>) => void;
+  completeOnboarding: (draft: OnboardingDraft) => void;
   addPantryText: (text: string) => { added: number; unrecognized: string[] };
   removePantryItem: (id: string) => void;
   toggleShoppingItem: (id: string) => void;
@@ -39,15 +58,66 @@ interface AppState {
   removeShoppingItem: (id: string) => void;
   addMealLog: (log: MealLog) => void;
   toggleReminder: (id: string) => void;
+  addReminder: (reminder: Omit<Reminder, "id">) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
 }
 
 const AppContext = createContext<AppState | null>(null);
 
+/** Re-derives the display age label whenever the profile changes. */
+function withAgeLabel(baby: BabyProfile): BabyProfile {
+  return { ...baby, ageLabel: shortAge(baby.birthDate) };
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [baby, setBaby] = useState<BabyProfile>(() => withAgeLabel(demoBaby));
+  const [onboarded, setOnboarded] = useState(true); // demo profile is pre-onboarded
   const [pantry, setPantry] = useState<PantryItem[]>(seedPantry);
   const [shoppingList, setShoppingList] = useState<ShoppingItem[]>(seedShopping);
   const [mealLogs, setMealLogs] = useState<MealLog[]>(recentMealLogs);
-  const [reminders, setReminders] = useState<Reminder[]>([...todayReminders, ...tomorrowReminders]);
+  const [reminders, setReminders] = useState<Reminder[]>([
+    ...todayReminders,
+    ...tomorrowReminders,
+    ...repeatReminders,
+  ]);
+  const [notifications, setNotifications] = useState<IraNotification[]>(seedNotifications);
+
+  const updateBaby = useCallback((patch: Partial<BabyProfile>) => {
+    setBaby((prev) => withAgeLabel({ ...prev, ...patch }));
+  }, []);
+
+  const completeOnboarding = useCallback(
+    (draft: OnboardingDraft) => {
+      setBaby((prev) =>
+        withAgeLabel({
+          ...prev,
+          name: draft.babyName.trim() || prev.name,
+          parentName: draft.parentName.trim() || prev.parentName,
+          birthDate: draft.birthDate || prev.birthDate,
+          gender: draft.gender,
+          weightKg: draft.weightKg,
+          birthWeightKg: draft.birthWeightKg,
+          stage: draft.stage,
+          likes: draft.likes,
+          dislikes: draft.dislikes,
+          allergies: draft.allergies,
+          feedingGoals: draft.feedingGoals,
+        })
+      );
+      if (draft.pantryText.trim()) {
+        const { items } = parsePantryText(draft.pantryText);
+        if (items.length) {
+          setPantry((prev) => {
+            const existing = new Set(prev.map((p) => p.name.toLowerCase()));
+            return [...prev, ...items.filter((i) => !existing.has(i.name.toLowerCase()))];
+          });
+        }
+      }
+      setOnboarded(true);
+    },
+    []
+  );
 
   const addPantryText = useCallback((text: string) => {
     const { items, unrecognized } = parsePantryText(text);
@@ -84,19 +154,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const addMealLog = useCallback((log: MealLog) => {
     setMealLogs((prev) => [log, ...prev]);
+    // Personalization hook: a disliked meal is remembered on the profile so
+    // future plans avoid it (the real Personalization agent replaces this).
+    if (log.reaction === "disliked") {
+      setBaby((prev) =>
+        prev.dislikes.some((d) => d.toLowerCase() === log.mealName.toLowerCase())
+          ? prev
+          : { ...prev, dislikes: [...prev.dislikes, log.mealName] }
+      );
+    }
   }, []);
 
   const toggleReminder = useCallback((id: string) => {
     setReminders((prev) => prev.map((r) => (r.id === id ? { ...r, done: !r.done } : r)));
   }, []);
 
+  const addReminder = useCallback((reminder: Omit<Reminder, "id">) => {
+    setReminders((prev) => [...prev, { ...reminder, id: `r-${Date.now()}` }]);
+  }, []);
+
+  const markNotificationRead = useCallback((id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const unreadNotifications = notifications.filter((n) => !n.read).length;
+
   const value = useMemo<AppState>(
     () => ({
-      baby: demoBaby,
+      baby,
       pantry,
       shoppingList,
       mealLogs,
       reminders,
+      notifications,
+      unreadNotifications,
+      onboarded,
+      updateBaby,
+      completeOnboarding,
       addPantryText,
       removePantryItem,
       toggleShoppingItem,
@@ -104,12 +202,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removeShoppingItem,
       addMealLog,
       toggleReminder,
+      addReminder,
+      markNotificationRead,
+      markAllNotificationsRead,
     }),
     [
+      baby,
       pantry,
       shoppingList,
       mealLogs,
       reminders,
+      notifications,
+      unreadNotifications,
+      onboarded,
+      updateBaby,
+      completeOnboarding,
       addPantryText,
       removePantryItem,
       toggleShoppingItem,
@@ -117,6 +224,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removeShoppingItem,
       addMealLog,
       toggleReminder,
+      addReminder,
+      markNotificationRead,
+      markAllNotificationsRead,
     ]
   );
 
