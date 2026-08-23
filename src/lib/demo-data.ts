@@ -52,7 +52,9 @@ export const demoBaby: BabyProfile = {
   id: "baby-anvi",
   name: "Anvi",
   parentName: "Komal",
-  birthDate: "2025-10-06",
+  // Chosen so the derived age matches the demo copy ("7m 15d", "7 months")
+  // around the demo's "today" — the label updates itself as real time passes.
+  birthDate: "2026-01-08",
   ageLabel: "7m 15d", // derived from birthDate in the store — kept as a fallback
   stage: "Stage 2 · Soft mashes & tiny lumps",
   avatar: anviAvatar,
