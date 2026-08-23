@@ -230,7 +230,7 @@ function LogMealPage() {
               ))}
             </div>
 
-            <p className="mb-2 mt-5 text-xs font-bold text-foreground">Anything you noticed?</p>
+            <p className="mb-2 mt-5 text-xs font-bold text-foreground">How did {baby.name} seem?</p>
             <div className="flex flex-wrap gap-1.5">
               {feelingOptions.map((f) => (
                 <button
@@ -247,6 +247,39 @@ function LogMealPage() {
                 </button>
               ))}
             </div>
+
+            <p className="mb-2 mt-5 text-xs font-bold text-foreground">
+              Any physical reactions? <span className="font-medium text-muted-foreground">(tracked separately — for safety, not taste)</span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {physicalOptions.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => togglePhysical(p)}
+                  className={cn(
+                    "rounded-full px-3 py-1.5 text-[11px] font-bold transition",
+                    physical.includes(p)
+                      ? p === "None"
+                        ? "bg-sage text-sage-foreground shadow-soft"
+                        : "bg-rose text-rose-foreground shadow-soft"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+
+            {hasConcerningReaction ? (
+              <div className="mt-4 rounded-xl border border-rose/70 bg-rose/40 p-3.5">
+                <p className="text-xs leading-relaxed text-rose-foreground">
+                  <strong>I've flagged this.</strong> I'll pause this meal's ingredients in future
+                  plans until you're confident. If {baby.name} shows hives, swelling, vomiting or
+                  breathing difficulty, please contact your pediatrician promptly — that's always
+                  the right first step, and I can never replace it.
+                </p>
+              </div>
+            ) : null}
           </Card>
 
           {/* Notes + photo */}
