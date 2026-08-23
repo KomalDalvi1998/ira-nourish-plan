@@ -16,6 +16,8 @@ import { Route as FoodLibraryRouteImport } from './routes/food-library'
 import { Route as GroceryRouteImport } from './routes/grocery'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LogMealRouteImport } from './routes/log-meal'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RemindersRouteImport } from './routes/reminders'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -58,6 +60,16 @@ const HelpRoute = HelpRouteImport.update({
 const LogMealRoute = LogMealRouteImport.update({
   id: '/log-meal',
   path: '/log-meal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -109,6 +121,8 @@ export interface FileRoutesByFullPath {
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
   '/log-meal': typeof LogMealRoute
+  '/notifications': typeof NotificationsRoute
+  '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
@@ -126,6 +140,8 @@ export interface FileRoutesByTo {
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
   '/log-meal': typeof LogMealRoute
+  '/notifications': typeof NotificationsRoute
+  '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
@@ -144,6 +160,8 @@ export interface FileRoutesById {
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
   '/log-meal': typeof LogMealRoute
+  '/notifications': typeof NotificationsRoute
+  '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/reminders': typeof RemindersRoute
   '/settings': typeof SettingsRoute
@@ -163,6 +181,8 @@ export interface FileRouteTypes {
     | '/grocery'
     | '/help'
     | '/log-meal'
+    | '/notifications'
+    | '/onboarding'
     | '/profile'
     | '/reminders'
     | '/settings'
@@ -180,6 +200,8 @@ export interface FileRouteTypes {
     | '/grocery'
     | '/help'
     | '/log-meal'
+    | '/notifications'
+    | '/onboarding'
     | '/profile'
     | '/reminders'
     | '/settings'
@@ -197,6 +219,8 @@ export interface FileRouteTypes {
     | '/grocery'
     | '/help'
     | '/log-meal'
+    | '/notifications'
+    | '/onboarding'
     | '/profile'
     | '/reminders'
     | '/settings'
@@ -215,6 +239,8 @@ export interface RootRouteChildren {
   GroceryRoute: typeof GroceryRoute
   HelpRoute: typeof HelpRoute
   LogMealRoute: typeof LogMealRoute
+  NotificationsRoute: typeof NotificationsRoute
+  OnboardingRoute: typeof OnboardingRoute
   ProfileRoute: typeof ProfileRoute
   RemindersRoute: typeof RemindersRoute
   SettingsRoute: typeof SettingsRoute
@@ -274,6 +300,20 @@ declare module '@tanstack/react-router' {
       path: '/log-meal'
       fullPath: '/log-meal'
       preLoaderRoute: typeof LogMealRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -343,6 +383,8 @@ const rootRouteChildren: RootRouteChildren = {
   GroceryRoute: GroceryRoute,
   HelpRoute: HelpRoute,
   LogMealRoute: LogMealRoute,
+  NotificationsRoute: NotificationsRoute,
+  OnboardingRoute: OnboardingRoute,
   ProfileRoute: ProfileRoute,
   RemindersRoute: RemindersRoute,
   SettingsRoute: SettingsRoute,

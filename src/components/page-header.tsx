@@ -19,7 +19,7 @@ export function PageHeader({
   showHeart?: boolean;
   onOpenMenu?: () => void;
 }) {
-  const { baby } = useApp();
+  const { baby, unreadNotifications: unread } = useApp();
 
   return (
     <header className="mb-6 flex flex-wrap items-center gap-3">
@@ -44,15 +44,18 @@ export function PageHeader({
       <div className="flex items-center gap-2.5">
         <AskIraButton className="hidden sm:inline-flex" />
 
-        <button
+        <Link
+          to="/notifications"
           className="relative rounded-xl border border-border bg-card p-2.5 text-muted-foreground shadow-soft transition hover:text-foreground"
-          aria-label="Notifications"
+          aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ""}`}
         >
           <Bell className="size-4" />
-          <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-blush-foreground text-[9px] font-bold text-card">
-            2
-          </span>
-        </button>
+          {unread > 0 ? (
+            <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-blush-foreground text-[9px] font-bold text-card">
+              {unread}
+            </span>
+          ) : null}
+        </Link>
 
         <Link
           to="/profile"

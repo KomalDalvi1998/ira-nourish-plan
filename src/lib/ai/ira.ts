@@ -31,8 +31,8 @@ export interface IraReply {
   followUps?: string[];
 }
 
-const SAFETY_NOTE =
-  "I'm a feeding companion, not a doctor — for anything medical, your pediatrician knows Anvi best.";
+const safetyNote = (name: string) =>
+  `I'm a feeding companion, not a doctor — for anything medical, your pediatrician knows ${name} best.`;
 
 function find<T extends { name: string }>(list: T[], q: string): T | undefined {
   return list.find((x) => q.includes(x.name.toLowerCase()));
@@ -46,7 +46,7 @@ function demoRespond(question: string, ctx: IraContext): IraReply {
   /* ---- medical / safety guardrail ---- */
   if (/(fever|sick|vomit|diarr|medicine|doctor|rash|allergic reaction|weight loss)/.test(q)) {
     return {
-      text: `That sounds worth a proper check — I'm not able to guide on symptoms or medicines. ${SAFETY_NOTE} Once she's feeling better, I'll happily adjust her meals to something gentle, like moong soup or curd rice.`,
+      text: `That sounds worth a proper check — I'm not able to guide on symptoms or medicines. ${safetyNote(name)} Once she's feeling better, I'll happily adjust her meals to something gentle, like moong soup or curd rice.`,
     };
   }
 
