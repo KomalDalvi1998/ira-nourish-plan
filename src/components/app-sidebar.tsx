@@ -50,7 +50,7 @@ function NavItem({
 }: {
   item: { title: string; url: string; icon: typeof Home };
   active: boolean;
-  onNavigate?: () => void;
+  onNavigate?: (() => void) | undefined;
 }) {
   return (
     <Link
