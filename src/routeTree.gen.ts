@@ -10,33 +10,219 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AskIraRouteImport } from './routes/ask-ira'
+import { Route as DailyTipsRouteImport } from './routes/daily-tips'
+import { Route as FoodLibraryRouteImport } from './routes/food-library'
+import { Route as GroceryRouteImport } from './routes/grocery'
+import { Route as HelpRouteImport } from './routes/help'
+import { Route as LogMealRouteImport } from './routes/log-meal'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RemindersRouteImport } from './routes/reminders'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TodaysPlanRouteImport } from './routes/todays-plan'
+import { Route as TomorrowsPlanRouteImport } from './routes/tomorrows-plan'
+import { Route as TrackingRouteImport } from './routes/tracking'
+import { Route as FoodFoodIdRouteImport } from './routes/food.$foodId'
+import { Route as MealMealIdRouteImport } from './routes/meal.$mealId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AskIraRoute = AskIraRouteImport.update({
+  id: '/ask-ira',
+  path: '/ask-ira',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyTipsRoute = DailyTipsRouteImport.update({
+  id: '/daily-tips',
+  path: '/daily-tips',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoodLibraryRoute = FoodLibraryRouteImport.update({
+  id: '/food-library',
+  path: '/food-library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GroceryRoute = GroceryRouteImport.update({
+  id: '/grocery',
+  path: '/grocery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogMealRoute = LogMealRouteImport.update({
+  id: '/log-meal',
+  path: '/log-meal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemindersRoute = RemindersRouteImport.update({
+  id: '/reminders',
+  path: '/reminders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TodaysPlanRoute = TodaysPlanRouteImport.update({
+  id: '/todays-plan',
+  path: '/todays-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TomorrowsPlanRoute = TomorrowsPlanRouteImport.update({
+  id: '/tomorrows-plan',
+  path: '/tomorrows-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackingRoute = TrackingRouteImport.update({
+  id: '/tracking',
+  path: '/tracking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FoodFoodIdRoute = FoodFoodIdRouteImport.update({
+  id: '/food/$foodId',
+  path: '/food/$foodId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MealMealIdRoute = MealMealIdRouteImport.update({
+  id: '/meal/$mealId',
+  path: '/meal/$mealId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ask-ira': typeof AskIraRoute
+  '/daily-tips': typeof DailyTipsRoute
+  '/food-library': typeof FoodLibraryRoute
+  '/grocery': typeof GroceryRoute
+  '/help': typeof HelpRoute
+  '/log-meal': typeof LogMealRoute
+  '/profile': typeof ProfileRoute
+  '/reminders': typeof RemindersRoute
+  '/settings': typeof SettingsRoute
+  '/todays-plan': typeof TodaysPlanRoute
+  '/tomorrows-plan': typeof TomorrowsPlanRoute
+  '/tracking': typeof TrackingRoute
+  '/food/$foodId': typeof FoodFoodIdRoute
+  '/meal/$mealId': typeof MealMealIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ask-ira': typeof AskIraRoute
+  '/daily-tips': typeof DailyTipsRoute
+  '/food-library': typeof FoodLibraryRoute
+  '/grocery': typeof GroceryRoute
+  '/help': typeof HelpRoute
+  '/log-meal': typeof LogMealRoute
+  '/profile': typeof ProfileRoute
+  '/reminders': typeof RemindersRoute
+  '/settings': typeof SettingsRoute
+  '/todays-plan': typeof TodaysPlanRoute
+  '/tomorrows-plan': typeof TomorrowsPlanRoute
+  '/tracking': typeof TrackingRoute
+  '/food/$foodId': typeof FoodFoodIdRoute
+  '/meal/$mealId': typeof MealMealIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ask-ira': typeof AskIraRoute
+  '/daily-tips': typeof DailyTipsRoute
+  '/food-library': typeof FoodLibraryRoute
+  '/grocery': typeof GroceryRoute
+  '/help': typeof HelpRoute
+  '/log-meal': typeof LogMealRoute
+  '/profile': typeof ProfileRoute
+  '/reminders': typeof RemindersRoute
+  '/settings': typeof SettingsRoute
+  '/todays-plan': typeof TodaysPlanRoute
+  '/tomorrows-plan': typeof TomorrowsPlanRoute
+  '/tracking': typeof TrackingRoute
+  '/food/$foodId': typeof FoodFoodIdRoute
+  '/meal/$mealId': typeof MealMealIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ask-ira'
+    | '/daily-tips'
+    | '/food-library'
+    | '/grocery'
+    | '/help'
+    | '/log-meal'
+    | '/profile'
+    | '/reminders'
+    | '/settings'
+    | '/todays-plan'
+    | '/tomorrows-plan'
+    | '/tracking'
+    | '/food/$foodId'
+    | '/meal/$mealId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ask-ira'
+    | '/daily-tips'
+    | '/food-library'
+    | '/grocery'
+    | '/help'
+    | '/log-meal'
+    | '/profile'
+    | '/reminders'
+    | '/settings'
+    | '/todays-plan'
+    | '/tomorrows-plan'
+    | '/tracking'
+    | '/food/$foodId'
+    | '/meal/$mealId'
+  id:
+    | '__root__'
+    | '/'
+    | '/ask-ira'
+    | '/daily-tips'
+    | '/food-library'
+    | '/grocery'
+    | '/help'
+    | '/log-meal'
+    | '/profile'
+    | '/reminders'
+    | '/settings'
+    | '/todays-plan'
+    | '/tomorrows-plan'
+    | '/tracking'
+    | '/food/$foodId'
+    | '/meal/$mealId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AskIraRoute: typeof AskIraRoute
+  DailyTipsRoute: typeof DailyTipsRoute
+  FoodLibraryRoute: typeof FoodLibraryRoute
+  GroceryRoute: typeof GroceryRoute
+  HelpRoute: typeof HelpRoute
+  LogMealRoute: typeof LogMealRoute
+  ProfileRoute: typeof ProfileRoute
+  RemindersRoute: typeof RemindersRoute
+  SettingsRoute: typeof SettingsRoute
+  TodaysPlanRoute: typeof TodaysPlanRoute
+  TomorrowsPlanRoute: typeof TomorrowsPlanRoute
+  TrackingRoute: typeof TrackingRoute
+  FoodFoodIdRoute: typeof FoodFoodIdRoute
+  MealMealIdRoute: typeof MealMealIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +234,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ask-ira': {
+      id: '/ask-ira'
+      path: '/ask-ira'
+      fullPath: '/ask-ira'
+      preLoaderRoute: typeof AskIraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily-tips': {
+      id: '/daily-tips'
+      path: '/daily-tips'
+      fullPath: '/daily-tips'
+      preLoaderRoute: typeof DailyTipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/food-library': {
+      id: '/food-library'
+      path: '/food-library'
+      fullPath: '/food-library'
+      preLoaderRoute: typeof FoodLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/grocery': {
+      id: '/grocery'
+      path: '/grocery'
+      fullPath: '/grocery'
+      preLoaderRoute: typeof GroceryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/log-meal': {
+      id: '/log-meal'
+      path: '/log-meal'
+      fullPath: '/log-meal'
+      preLoaderRoute: typeof LogMealRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reminders': {
+      id: '/reminders'
+      path: '/reminders'
+      fullPath: '/reminders'
+      preLoaderRoute: typeof RemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/todays-plan': {
+      id: '/todays-plan'
+      path: '/todays-plan'
+      fullPath: '/todays-plan'
+      preLoaderRoute: typeof TodaysPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tomorrows-plan': {
+      id: '/tomorrows-plan'
+      path: '/tomorrows-plan'
+      fullPath: '/tomorrows-plan'
+      preLoaderRoute: typeof TomorrowsPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tracking': {
+      id: '/tracking'
+      path: '/tracking'
+      fullPath: '/tracking'
+      preLoaderRoute: typeof TrackingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/food/$foodId': {
+      id: '/food/$foodId'
+      path: '/food/$foodId'
+      fullPath: '/food/$foodId'
+      preLoaderRoute: typeof FoodFoodIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meal/$mealId': {
+      id: '/meal/$mealId'
+      path: '/meal/$mealId'
+      fullPath: '/meal/$mealId'
+      preLoaderRoute: typeof MealMealIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AskIraRoute: AskIraRoute,
+  DailyTipsRoute: DailyTipsRoute,
+  FoodLibraryRoute: FoodLibraryRoute,
+  GroceryRoute: GroceryRoute,
+  HelpRoute: HelpRoute,
+  LogMealRoute: LogMealRoute,
+  ProfileRoute: ProfileRoute,
+  RemindersRoute: RemindersRoute,
+  SettingsRoute: SettingsRoute,
+  TodaysPlanRoute: TodaysPlanRoute,
+  TomorrowsPlanRoute: TomorrowsPlanRoute,
+  TrackingRoute: TrackingRoute,
+  FoodFoodIdRoute: FoodFoodIdRoute,
+  MealMealIdRoute: MealMealIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

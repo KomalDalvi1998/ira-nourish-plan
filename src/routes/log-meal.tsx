@@ -1,0 +1,353 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Check, ClipboardList, ImagePlus, PartyPopper, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+
+import { PageHeader } from "@/components/page-header";
+import { Card, PrimaryButton, SectionTitle } from "@/components/kit";
+import { useOpenSidebar } from "./__root";
+import { useApp } from "@/lib/store";
+import { todaysPlan, tomorrowsPlan } from "@/lib/demo-data";
+import { cn } from "@/lib/utils";
+import type { MealAmount, MealReaction } from "@/lib/types";
+
+export const Route = createFileRoute("/log-meal")({
+  head: () => ({
+    meta: [
+      { title: "Log Meal — Ira" },
+      {
+        name: "description",
+        content: "Record how the meal went — Ira learns from every spoonful and adapts tomorrow's plan.",
+      },
+      { property: "og:title", content: "Log Meal — Ira" },
+      {
+        property: "og:description",
+        content: "Record how the meal went — Ira learns from every spoonful and adapts tomorrow's plan.",
+      },
+    ],
+  }),
+  component: LogMealPage,
+});
+
+const amounts: MealAmount[] = ["All of it", "Most of it", "Some", "A few bites"];
+
+const reactions: Array<{ id: MealReaction; emoji: string; label: string; tone: string }> = [
+  { id: "loved", emoji: "😊", label: "Loved it", tone: "border-primary bg-sage" },
+  { id: "okay", emoji: "😐", label: "It was okay", tone: "border-honey-foreground/40 bg-honey" },
+  { id: "disliked", emoji: "😕", label: "Didn't like it", tone: "border-rose-foreground/40 bg-rose" },
+];
+
+const feelingOptions = ["Happy & active", "A little fussy", "Sleepy after", "Turned away", "Rash or irritation", "Nothing unusual"];
+
+function LogMealPage() {
+  const openSidebar = useOpenSidebar();
+  const navigate = useNavigate();
+  const { baby, mealLogs, addMealLog } = useApp();
+
+  const mealOptions = useMemo(
+    () => [...todaysPlan.meals, ...tomorrowsPlan.meals],
+    []
+  );
+
+  const [mealId, setMealId] = useState(mealOptions[0]?.id ?? "");
+  const [amount, setAmount] = useState<MealAmount>("Most of it");
+  const [reaction, setReaction] = useState<MealReaction>("loved");
+  const [feelings, setFeelings] = useState<string[]>([]);
+  const [notes, setNotes] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const selected = mealOptions.find((m) => m.id === mealId);
+  const loggedToday = mealLogs.filter((l) => l.dateLabel === "Today").length;
+
+  const toggleFeeling = (f: string) =>
+    setFeelings((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
+
+  const onPhoto = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setPhoto(String(reader.result));
+    reader.readAsDataURL(file);
+  };
+
+  const save = () => {
+    if (!selected) return;
+    addMealLog({
+      id: `log-${Date.now()}`,
+      mealName: selected.name,
+      image: selected.image,
+      dateLabel: "Today",
+      timeLabel: selected.time,
+      amount,
+      reaction,
+      feelings,
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
+    });
+    setSaved(true);
+  };
+
+  if (saved && selected) {
+    return (
+      <div>
+        <PageHeader title="Log Meal" subtitle="Saved — thank you" onOpenMenu={openSidebar} />
+        <Card className="flex flex-col items-center gap-4 py-12 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-sage text-sage-foreground">
+            <PartyPopper className="size-6" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">Logged — I've made a note of it</h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+              {reaction === "loved"
+                ? `${baby.name} loved the ${selected.name.toLowerCase()} — I'll keep it in rotation and use it to carry new flavours.`
+                : reaction === "okay"
+                  ? `A quiet okay is useful too. I'll offer the ${selected.name.toLowerCase()} again in a slightly different form.`
+                  : `Noted that the ${selected.name.toLowerCase()} didn't land. I'll pause it, and when it's time, reintroduce it hidden inside something ${baby.name} loves.`}
+            </p>
+          </div>
+          <div className="flex gap-2.5">
+            <PrimaryButton onClick={() => navigate({ to: "/" })}>Back to today</PrimaryButton>
+            <button
+              onClick={() => {
+                setSaved(false);
+                setNotes("");
+                setFeelings([]);
+                setPhoto(null);
+              }}
+              className="inline-flex items-center rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
+            >
+              Log another
+            </button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Log Meal"
+        subtitle={`Ten seconds now, smarter plans tomorrow — I learn from every spoonful`}
+        onOpenMenu={openSidebar}
+      />
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          {/* Which meal */}
+          <Card>
+            <SectionTitle icon={ClipboardList} title="Which meal was it?" sub="Pick from the plan, or the closest thing" />
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {mealOptions.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setMealId(m.id)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border p-2.5 text-left transition",
+                    mealId === m.id
+                      ? "border-primary bg-sage/60 shadow-soft"
+                      : "border-border bg-background hover:bg-muted"
+                  )}
+                >
+                  <img
+                    src={m.image}
+                    alt={m.name}
+                    width={768}
+                    height={768}
+                    loading="lazy"
+                    className="size-11 rounded-lg object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-foreground">{m.name}</p>
+                    <p className="text-[10px] capitalize text-muted-foreground">
+                      {m.type} · {m.time}
+                    </p>
+                  </div>
+                  {mealId === m.id ? (
+                    <Check className="ml-auto size-4 shrink-0 text-primary" />
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          {/* How much */}
+          <Card>
+            <SectionTitle title={`How much did ${baby.name} eat?`} />
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {amounts.map((a) => (
+                <button
+                  key={a}
+                  onClick={() => setAmount(a)}
+                  className={cn(
+                    "rounded-xl border px-3 py-2.5 text-xs font-bold transition",
+                    amount === a
+                      ? "border-primary bg-primary text-primary-foreground shadow-soft"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          {/* Reaction */}
+          <Card>
+            <SectionTitle title="How did it go?" sub="Your quick read is enough — no essays needed" />
+            <div className="grid grid-cols-3 gap-2.5">
+              {reactions.map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => setReaction(r.id)}
+                  className={cn(
+                    "flex flex-col items-center gap-1.5 rounded-2xl border-2 py-4 transition",
+                    reaction === r.id ? r.tone : "border-border bg-background hover:bg-muted"
+                  )}
+                >
+                  <span className="text-2xl">{r.emoji}</span>
+                  <span className="text-xs font-bold text-foreground">{r.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="mb-2 mt-5 text-xs font-bold text-foreground">Anything you noticed?</p>
+            <div className="flex flex-wrap gap-1.5">
+              {feelingOptions.map((f) => (
+                <button
+                  key={f}
+                  onClick={() => toggleFeeling(f)}
+                  className={cn(
+                    "rounded-full px-3 py-1.5 text-[11px] font-bold transition",
+                    feelings.includes(f)
+                      ? "bg-lavender text-lavender-foreground shadow-soft"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          {/* Notes + photo */}
+          <Card>
+            <SectionTitle title="Notes & photo" sub="Optional — I read every word" />
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              placeholder="e.g. Loved the banana on top but pushed the plain spoonfuls away…"
+              className="w-full resize-none rounded-xl border border-input bg-background p-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-ring"
+            />
+            <div className="mt-3">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => onPhoto(e.target.files?.[0])}
+              />
+              {photo ? (
+                <div className="relative w-fit">
+                  <img src={photo} alt="Meal" className="h-24 w-32 rounded-xl object-cover" />
+                  <button
+                    onClick={() => setPhoto(null)}
+                    className="absolute -right-2 -top-2 rounded-full bg-foreground p-1 text-background"
+                    aria-label="Remove photo"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 py-2.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground"
+                >
+                  <ImagePlus className="size-4" /> Add a photo (optional)
+                </button>
+              )}
+            </div>
+          </Card>
+
+          <PrimaryButton onClick={save} className="w-full sm:w-auto">
+            <Check className="size-4" /> Save log — let Ira learn
+          </PrimaryButton>
+        </div>
+
+        {/* Right rail */}
+        <div className="space-y-5">
+          <Card>
+            <SectionTitle title="Today's progress" sub={`${loggedToday} of 3 meals logged`} />
+            <div className="space-y-2.5">
+              {todaysPlan.meals.map((m) => {
+                const logged = mealLogs.some((l) => l.dateLabel === "Today" && l.mealName === m.name);
+                return (
+                  <div
+                    key={m.id}
+                    className="flex items-center gap-3 rounded-xl border border-border bg-background p-3"
+                  >
+                    <span
+                      className={cn(
+                        "flex size-6 items-center justify-center rounded-full text-[10px] font-bold",
+                        logged ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      {logged ? <Check className="size-3" /> : null}
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-foreground">{m.name}</p>
+                      <p className="text-[10px] capitalize text-muted-foreground">
+                        {m.type} · {m.time}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          <Card>
+            <SectionTitle title="Recent logs" sub="What I've learned lately" linkTo="/tracking" linkLabel="Tracking" />
+            <div className="space-y-3">
+              {mealLogs.slice(0, 4).map((log) => (
+                <div key={log.id} className="flex items-center gap-3">
+                  <img
+                    src={log.image}
+                    alt={log.mealName}
+                    width={768}
+                    height={768}
+                    loading="lazy"
+                    className="size-10 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-foreground">{log.mealName}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {log.dateLabel} · {log.amount.toLowerCase()}
+                    </p>
+                  </div>
+                  <span className="text-base">
+                    {log.reaction === "loved" ? "😊" : log.reaction === "okay" ? "😐" : "😕"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <div className="rounded-2xl border border-lavender/70 bg-lavender/50 p-4">
+            <p className="text-xs leading-relaxed text-lavender-foreground">
+              <strong>Why logging matters:</strong> every log teaches me what {baby.name} loves, what to
+              pause, and what to try next — so each day's plan fits her a little better.
+            </p>
+          </div>
+
+          <Link
+            to="/ask-ira"
+            className="block rounded-2xl border border-border bg-card p-4 text-center text-xs font-semibold text-primary shadow-soft transition hover:shadow-lift"
+          >
+            Not sure how to read her reaction? Ask Ira →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
