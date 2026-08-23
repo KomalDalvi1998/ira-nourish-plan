@@ -1,0 +1,200 @@
+/**
+ * Ira domain model.
+ *
+ * These interfaces mirror the entities that will later be persisted in
+ * Supabase/PostgreSQL (baby_profiles, foods, meals, meal_plans, meal_logs,
+ * pantry_items, shopping_list, reminders, daily_tips, ai_conversations,
+ * ai_insights). Keep them free of UI concerns.
+ */
+
+export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
+
+export type ChipTone = "sage" | "honey" | "lavender" | "blush" | "rose" | "sky" | "cream";
+
+export interface MealTag {
+  label: string;
+  tone: ChipTone;
+}
+
+/* ---------------------------------- baby --------------------------------- */
+
+export interface BabyProfile {
+  id: string;
+  name: string;
+  parentName: string;
+  birthDate: string; // ISO date
+  ageLabel: string; // e.g. "7m 15d"
+  stage: string; // feeding stage description
+  avatar: string;
+  likes: string[];
+  dislikes: string[];
+  allergies: string[];
+}
+
+/* --------------------------------- foods --------------------------------- */
+
+export type PantryCategory =
+  | "Staples & Grains"
+  | "Pulses & Dals"
+  | "Vegetables"
+  | "Fruits"
+  | "Dairy"
+  | "Nuts & Seeds"
+  | "Other";
+
+export interface NutritionNote {
+  label: string; // e.g. "Iron"
+  value: string; // qualitative, e.g. "Rich source"
+  bar: number; // 0..1 subtle qualitative indicator
+}
+
+export interface ServingGuide {
+  age: string; // e.g. "6–7 months"
+  guidance: string;
+}
+
+export interface FoodHistory {
+  introducedOn: string;
+  tries: number;
+  verdict: "loved" | "okay" | "disliked" | "new";
+  note: string;
+}
+
+export interface Food {
+  id: string;
+  name: string;
+  category: PantryCategory;
+  ageFrom: string; // e.g. "6m+"
+  image: string;
+  tagline: string;
+  tags: MealTag[];
+  benefits: { title: string; note: string }[];
+  nutrition: NutritionNote[];
+  serving: ServingGuide[];
+  prep: string[];
+  storage: string[];
+  precautions: string[];
+  combos: string[]; // food ids that pair well
+  history: FoodHistory | null;
+  iraNote: string;
+}
+
+/* --------------------------------- meals --------------------------------- */
+
+export interface MealIngredient {
+  name: string;
+  qty: string;
+  emoji: string;
+}
+
+export interface MealBenefit {
+  emoji: string;
+  title: string;
+  note: string;
+}
+
+export interface MealSwap {
+  name: string;
+  note: string;
+}
+
+export interface Meal {
+  id: string;
+  name: string;
+  type: MealType;
+  time: string; // "8:00 AM"
+  image: string;
+  ageLabel: string; // "6m+"
+  texture: string; // "Smooth porridge"
+  tags: MealTag[];
+  why: string[]; // why Ira selected it
+  ingredients: MealIngredient[];
+  steps: string[];
+  benefits: MealBenefit[];
+  nutrition: NutritionNote[];
+  serving: string;
+  precautions: string[];
+  swaps: MealSwap[];
+  similar: string[]; // meal ids
+  usesPantry: string[]; // pantry item names used
+}
+
+export interface Reminder {
+  id: string;
+  title: string;
+  sub: string;
+  when: string;
+  tone: ChipTone;
+  done: boolean;
+}
+
+export interface DayPlan {
+  day: "today" | "tomorrow";
+  dateLabel: string;
+  meals: Meal[];
+  iraNote: string;
+  reminders: Reminder[];
+}
+
+/* ------------------------------ meal logging ----------------------------- */
+
+export type MealAmount = "All of it" | "Most of it" | "Some" | "A few bites";
+export type MealReaction = "loved" | "okay" | "disliked";
+
+export interface MealLog {
+  id: string;
+  mealName: string;
+  image: string;
+  dateLabel: string;
+  timeLabel: string;
+  amount: MealAmount;
+  reaction: MealReaction;
+  feelings: string[]; // e.g. ["Happy & active"]
+  notes?: string;
+}
+
+/* --------------------------------- pantry -------------------------------- */
+
+export type PantryStatus = "fresh" | "use-soon" | "low";
+
+export interface PantryItem {
+  id: string;
+  name: string;
+  emoji: string;
+  category: PantryCategory;
+  qty?: string;
+  status: PantryStatus;
+  expiresIn?: string; // "2 days"
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  qty: string;
+  note?: string;
+  checked: boolean;
+}
+
+/* ------------------------------ tips & insights -------------------------- */
+
+export interface DailyTip {
+  id: string;
+  tag: string;
+  title: string;
+  body: string;
+}
+
+export interface IraInsight {
+  id: string;
+  title: string;
+  body: string;
+}
+
+/* ---------------------------------- chat --------------------------------- */
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "ira";
+  text: string;
+  time: string;
+}
