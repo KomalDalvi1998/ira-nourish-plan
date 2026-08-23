@@ -3,8 +3,8 @@
  *
  * These interfaces mirror the entities that will later be persisted in
  * Supabase/PostgreSQL (baby_profiles, foods, meals, meal_plans, meal_logs,
- * pantry_items, shopping_list, reminders, daily_tips, ai_conversations,
- * ai_insights). Keep them free of UI concerns.
+ * pantry_items, shopping_list, reminders, daily_tips, notifications,
+ * ai_conversations, ai_insights). Keep them free of UI concerns.
  */
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
@@ -18,17 +18,28 @@ export interface MealTag {
 
 /* ---------------------------------- baby --------------------------------- */
 
+export type BabyGender = "Girl" | "Boy" | "Not shared";
+
+/**
+ * The central baby record — every service (planner, personalization, pantry,
+ * reminders) reads from this one profile. `ageLabel` is a derived display
+ * string; the source of truth is `birthDate` (see src/lib/baby.ts).
+ */
 export interface BabyProfile {
   id: string;
   name: string;
   parentName: string;
-  birthDate: string; // ISO date
-  ageLabel: string; // e.g. "7m 15d"
+  birthDate: string; // ISO date — single source of truth for age
+  ageLabel: string; // derived, e.g. "7m 15d"
   stage: string; // feeding stage description
   avatar: string;
+  gender: BabyGender;
+  weightKg: number | null;
+  birthWeightKg: number | null;
   likes: string[];
   dislikes: string[];
   allergies: string[];
+  feedingGoals: string[];
 }
 
 /* --------------------------------- foods --------------------------------- */
@@ -126,6 +137,7 @@ export interface Reminder {
   when: string;
   tone: ChipTone;
   done: boolean;
+  repeat?: string; // e.g. "Daily", "Sundays" — repeating reminders
 }
 
 export interface DayPlan {
@@ -141,6 +153,11 @@ export interface DayPlan {
 export type MealAmount = "All of it" | "Most of it" | "Some" | "A few bites";
 export type MealReaction = "loved" | "okay" | "disliked";
 
+/**
+ * Acceptance (reaction) and physical observations are deliberately separate:
+ * "didn't enjoy it" teaches the planner, while physical reactions feed the
+ * safety reviewer and may warrant a pediatrician note.
+ */
 export interface MealLog {
   id: string;
   mealName: string;
@@ -149,7 +166,8 @@ export interface MealLog {
   timeLabel: string;
   amount: MealAmount;
   reaction: MealReaction;
-  feelings: string[]; // e.g. ["Happy & active"]
+  feelings: string[]; // mood/behaviour, e.g. ["Happy & active"]
+  physicalReactions?: string[]; // e.g. ["Rash or irritation"] — safety signal
   notes?: string;
 }
 
@@ -190,6 +208,27 @@ export interface IraInsight {
   body: string;
 }
 
+export interface KnowledgeArticle {
+  id: string;
+  tag: string;
+  title: string;
+  minutes: number;
+}
+
+/* ------------------------------- notifications ---------------------------- */
+
+export type NotificationCategory = "meals" | "reminders" | "pantry" | "tips" | "insights";
+
+export interface IraNotification {
+  id: string;
+  category: NotificationCategory;
+  title: string;
+  body: string;
+  time: string;
+  group: "Today" | "Yesterday" | "This week";
+  read: boolean;
+}
+
 /* ---------------------------------- chat --------------------------------- */
 
 export interface ChatMessage {
@@ -197,4 +236,23 @@ export interface ChatMessage {
   role: "user" | "ira";
   text: string;
   time: string;
+}
+
+/* -------------------------------- onboarding ------------------------------ */
+
+/** Everything the first-time setup wizard collects before creating a profile. */
+export interface OnboardingDraft {
+  babyName: string;
+  parentName: string;
+  birthDate: string; // ISO date
+  gender: BabyGender;
+  weightKg: number | null;
+  birthWeightKg: number | null;
+  stage: string;
+  foodsIntroduced: string[];
+  allergies: string[];
+  likes: string[];
+  dislikes: string[];
+  feedingGoals: string[];
+  pantryText: string;
 }
