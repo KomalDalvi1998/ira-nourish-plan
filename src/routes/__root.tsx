@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -149,8 +149,6 @@ function RootComponent() {
 }
 
 /* Lets pages open the mobile drawer from their PageHeader. */
-import { createContext, useContext } from "react";
-
 const SidebarContext = createContext<() => void>(() => {});
 
 export function useOpenSidebar() {
