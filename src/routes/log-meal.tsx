@@ -36,7 +36,13 @@ const reactions: Array<{ id: MealReaction; emoji: string; label: string; tone: s
   { id: "disliked", emoji: "😕", label: "Didn't like it", tone: "border-rose-foreground/40 bg-rose" },
 ];
 
-const feelingOptions = ["Happy & active", "A little fussy", "Sleepy after", "Turned away", "Rash or irritation", "Nothing unusual"];
+const feelingOptions = ["Happy & active", "A little fussy", "Sleepy after", "Turned away", "Played with food", "Nothing unusual"];
+
+// Physical observations are tracked separately from mood — they feed the
+// safety reviewer, not the taste profile.
+const physicalOptions = ["None", "Rash or irritation", "Vomiting", "Loose stools", "Constipation", "Swelling"];
+
+const concerningPhysical = physicalOptions.filter((o) => o !== "None");
 
 function LogMealPage() {
   const openSidebar = useOpenSidebar();
@@ -52,6 +58,7 @@ function LogMealPage() {
   const [amount, setAmount] = useState<MealAmount>("Most of it");
   const [reaction, setReaction] = useState<MealReaction>("loved");
   const [feelings, setFeelings] = useState<string[]>([]);
+  const [physical, setPhysical] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -62,6 +69,17 @@ function LogMealPage() {
 
   const toggleFeeling = (f: string) =>
     setFeelings((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
+
+  const togglePhysical = (p: string) =>
+    setPhysical((prev) => {
+      if (p === "None") return prev.includes("None") ? [] : ["None"];
+      const withoutNone = prev.filter((x) => x !== "None");
+      return withoutNone.includes(p)
+        ? withoutNone.filter((x) => x !== p)
+        : [...withoutNone, p];
+    });
+
+  const hasConcerningReaction = physical.some((p) => concerningPhysical.includes(p));
 
   const onPhoto = (file: File | undefined) => {
     if (!file) return;
