@@ -81,7 +81,7 @@ function LogMealPage() {
       amount,
       reaction,
       feelings,
-      notes: notes.trim() || undefined,
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
     });
     setSaved(true);
   };

@@ -1321,7 +1321,7 @@ export const tomorrowReminders: Reminder[] = [
 export const todaysPlan: DayPlan = {
   day: "today",
   dateLabel: "Today, 21 May",
-  meals: [meals[0], meals[1], meals[2]],
+  meals: [meals[0]!, meals[1]!, meals[2]!],
   iraNote:
     "Today's plan leans on Anvi's loved foods — banana, moong dal and sweet potato — while ragi quietly adds iron and calcium to her morning. Everything uses what's already in your pantry, so there's nothing to shop for today.",
   reminders: todayReminders,
@@ -1330,7 +1330,7 @@ export const todaysPlan: DayPlan = {
 export const tomorrowsPlan: DayPlan = {
   day: "tomorrow",
   dateLabel: "Tomorrow, 22 May",
-  meals: [meals[3], meals[4], meals[5], meals[6]],
+  meals: [meals[3]!, meals[4]!, meals[5]!, meals[6]!],
   iraNote:
     "Tomorrow is a gentle adventure: oats make their debut at breakfast, wrapped in familiar banana. Carrots get used before they soften, and dinner is her first finger food — soft chilla strips sized for little hands. Soak the dal tonight and tomorrow practically cooks itself.",
   reminders: tomorrowReminders,

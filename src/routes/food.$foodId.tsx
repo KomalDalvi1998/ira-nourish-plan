@@ -51,7 +51,10 @@ function FoodNotFound() {
   );
 }
 
-const verdictLabel: Record<string, { emoji: string; text: string; tone: "sage" | "honey" | "rose" }> = {
+const verdictLabel: Record<
+  "loved" | "okay" | "disliked" | "new",
+  { emoji: string; text: string; tone: "sage" | "honey" | "rose" }
+> = {
   loved: { emoji: "😊", text: "Loved", tone: "sage" },
   okay: { emoji: "😐", text: "Okay so far", tone: "honey" },
   disliked: { emoji: "😕", text: "Refused", tone: "rose" },
@@ -72,7 +75,7 @@ function FoodDetailsPage() {
     .filter((f): f is Food => Boolean(f))
     .slice(0, 4);
 
-  const verdict = food.history ? verdictLabel[food.history.verdict] : verdictLabel.new;
+  const verdict = food.history ? verdictLabel[food.history.verdict] : verdictLabel["new"];
 
   return (
     <div>

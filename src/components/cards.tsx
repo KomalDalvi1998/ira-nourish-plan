@@ -220,7 +220,7 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
       <span
         className={cn(
           "shrink-0 rounded-full px-2 py-1 text-[10px] font-bold",
-          reminderTones[reminder.tone] ?? reminderTones.sage
+          reminderTones[reminder.tone] ?? reminderTones["sage"]
         )}
       >
         {reminder.when}

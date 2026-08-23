@@ -64,7 +64,7 @@ function splitInput(text: string): string[] {
 /** Extracts an optional quantity like "2 kg" / "500g" / "a dozen". */
 function extractQty(raw: string): { name: string; qty?: string } {
   const m = raw.match(/(.+?)\s+(\d+(?:\.\d+)?\s*(?:kg|g|gm|grams?|l|ml|litre?s?|dozen|packs?|pieces?|pcs?))\b/i);
-  if (m) return { name: m[1].trim(), qty: m[2].trim().replace(/\s+/g, " ") };
+  if (m && m[1] && m[2]) return { name: m[1].trim(), qty: m[2].trim().replace(/\s+/g, " ") };
   return { name: raw };
 }
 
@@ -106,7 +106,7 @@ export function parsePantryText(text: string): ParsedPantryResult {
         name: known.name,
         emoji: known.emoji,
         category: known.category,
-        qty,
+        qty: qty ?? "",
         status: "fresh",
       });
     } else {
