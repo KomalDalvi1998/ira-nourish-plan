@@ -12,6 +12,8 @@ import type {
   DayPlan,
   Food,
   IraInsight,
+  IraNotification,
+  KnowledgeArticle,
   Meal,
   MealLog,
   PantryItem,
@@ -50,13 +52,19 @@ export const demoBaby: BabyProfile = {
   id: "baby-anvi",
   name: "Anvi",
   parentName: "Komal",
-  birthDate: "2025-10-06",
-  ageLabel: "7m 15d",
+  // Chosen so the derived age matches the demo copy ("7m 15d", "7 months")
+  // around the demo's "today" — the label updates itself as real time passes.
+  birthDate: "2026-01-08",
+  ageLabel: "7m 15d", // derived from birthDate in the store — kept as a fallback
   stage: "Stage 2 · Soft mashes & tiny lumps",
   avatar: anviAvatar,
+  gender: "Girl",
+  weightKg: 7.4,
+  birthWeightKg: 2.9,
   likes: ["Banana", "Sweet potato", "Moong dal khichdi"],
   dislikes: ["Plain bottle gourd"],
   allergies: [],
+  feedingGoals: ["Build iron-rich meals", "Gentle texture progression", "Broad food variety"],
 };
 
 /* --------------------------------- foods --------------------------------- */
@@ -1504,3 +1512,52 @@ export const chatHistory = [
   { id: "c3", title: "Bottle gourd refusal — what now?", when: "3 days ago" },
   { id: "c4", title: "First finger foods to try", when: "Last week" },
 ];
+
+/* --------------------------- repeating reminders -------------------------- */
+
+export const repeatReminders: Reminder[] = [
+  { id: "rr1", title: "Morning vitamin drop", sub: "Only if advised by your pediatrician", when: "8:00 AM", tone: "sky", done: false, repeat: "Daily" },
+  { id: "rr2", title: "Sterilise bowls & spoons", sub: "Evening reset for tomorrow", when: "8:30 PM", tone: "lavender", done: false, repeat: "Daily" },
+  { id: "rr3", title: "Pantry check-in", sub: "Tell Ira what's run out", when: "10:00 AM", tone: "honey", done: false, repeat: "Sundays" },
+];
+
+/* ------------------------------- notifications ---------------------------- */
+
+export const notifications: IraNotification[] = [
+  { id: "n1", category: "meals", title: "Tomorrow's plan is ready", body: "Oats make a gentle debut at breakfast, wrapped in a favourite — banana.", time: "9:15 AM", group: "Today", read: false },
+  { id: "n2", category: "reminders", title: "Soak the moong dal tonight", body: "Two hours of soaking makes tomorrow's chilla strips soft and quick.", time: "8:30 AM", group: "Today", read: false },
+  { id: "n3", category: "pantry", title: "Bananas are at their peak", body: "Best used in the next couple of days — I've planned them into breakfast and snack.", time: "7:45 AM", group: "Today", read: false },
+  { id: "n4", category: "tips", title: "Today's tip: iron loves vitamin C", body: "Pairing ragi with fruit helps the body absorb more iron.", time: "7:00 AM", group: "Today", read: true },
+  { id: "n5", category: "meals", title: "Dinner went beautifully", body: "Most of the khichdi finished — I'll keep it in gentle rotation.", time: "6:40 PM", group: "Yesterday", read: true },
+  { id: "n6", category: "insights", title: "Weekly variety report", body: "18 foods introduced, 6 new this month. Breakfasts are the strongest meal.", time: "9:00 AM", group: "Yesterday", read: true },
+  { id: "n7", category: "pantry", title: "Masoor dal is running low", body: "About 150 g left — I've added it to your shopping list.", time: "4:20 PM", group: "This week", read: true },
+  { id: "n8", category: "reminders", title: "Peanut introduction, week 3", body: "Two tiny tries so far, no reactions. The next supervised taste is planned for Friday.", time: "10:05 AM", group: "This week", read: true },
+];
+
+/* ------------------------------ tips library ------------------------------ */
+
+export const tipsLibrary: DailyTip[] = [
+  { id: "tip-2", tag: "Textures", title: "Lumps are a skill, not a risk to rush", body: "Move from purees to soft mashes gradually, over weeks. A few tiny, squishable lumps in a familiar mash is the gentlest next step." },
+  { id: "tip-3", tag: "New foods", title: "One new food at a time", body: "Introduce new foods singly, in the morning, and wait a day or two before the next. It makes any reaction easy to spot and trace." },
+  { id: "tip-4", tag: "Refusals", title: "A refused food isn't a rejected food", body: "Babies often need 8–10 calm exposures before a food feels familiar. Pause, then re-offer mixed into something already loved." },
+  { id: "tip-5", tag: "Mealtime rhythm", title: "Milk first, solids second — for now", body: "Under 8 months, milk feeds still carry most nutrition. Offer solids after or between milk, and let appetite lead." },
+  { id: "tip-6", tag: "Self-feeding", title: "Let little hands help", body: "Offering a pre-loaded spoon or a soft strip to hold builds coordination and trust — mess is part of the learning." },
+  { id: "tip-7", tag: "Hydration", title: "Tiny sips of water with meals", body: "A few sips from an open cup alongside meals is good practice and helps digestion — no need for large amounts yet." },
+];
+
+export const knowledgeCorner: KnowledgeArticle[] = [
+  { id: "k1", tag: "Getting started", title: "The first 30 days of solids: a calm roadmap", minutes: 6 },
+  { id: "k2", tag: "Safety", title: "Choking hazards by age, and how to serve safely", minutes: 8 },
+  { id: "k3", tag: "Allergens", title: "Introducing peanut, egg and dairy with confidence", minutes: 7 },
+  { id: "k4", tag: "Textures", title: "From puree to finger food: a stage-by-stage guide", minutes: 5 },
+  { id: "k5", tag: "Nutrition", title: "Iron in the second half of the first year", minutes: 4 },
+];
+
+export const seasonalFoods = [
+  { emoji: "🥭", name: "Mango" },
+  { emoji: "🍉", name: "Watermelon" },
+  { emoji: "🥒", name: "Cucumber" },
+  { emoji: "🫐", name: "Blueberries" },
+];
+
+export const tipCategories = ["All", "New foods", "Textures", "Nutrition", "Refusals", "Safety"];

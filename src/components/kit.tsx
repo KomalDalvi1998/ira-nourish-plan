@@ -251,8 +251,66 @@ export function IraMark({ className }: { className?: string }) {
 export function Disclaimer({ className }: { className?: string }) {
   return (
     <p className={cn("text-[11px] leading-relaxed text-muted-foreground", className)}>
-      Ira offers gentle, informational guidance based on general feeding principles. It isn't
-      medical advice — your pediatrician knows {`your little one`} best.
+      Ira provides general, informational guidance based on widely accepted feeding principles.
+      It is not medical advice and never a substitute for your pediatrician, who knows your
+      little one's health history best. Never start or stop any medicine or supplement based on
+      anything here.
     </p>
   );
 }
+
+/* --------------------------------- Toggle --------------------------------- */
+
+export function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label ?? "Toggle"}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative h-6 w-11 shrink-0 rounded-full transition-colors",
+        checked ? "bg-primary" : "bg-muted-foreground/25"
+      )}
+    >
+      <span
+        className={cn(
+          "absolute top-0.5 size-5 rounded-full bg-card shadow transition-all",
+          checked ? "left-[22px]" : "left-0.5"
+        )}
+      />
+    </button>
+  );
+}
+
+/* --------------------------- Form field (label) ---------------------------- */
+
+export function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-bold text-foreground">{label}</span>
+      {children}
+      {hint ? <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span> : null}
+    </label>
+  );
+}
+
+export const inputClass =
+  "w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-ring";

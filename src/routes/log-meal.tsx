@@ -36,7 +36,13 @@ const reactions: Array<{ id: MealReaction; emoji: string; label: string; tone: s
   { id: "disliked", emoji: "😕", label: "Didn't like it", tone: "border-rose-foreground/40 bg-rose" },
 ];
 
-const feelingOptions = ["Happy & active", "A little fussy", "Sleepy after", "Turned away", "Rash or irritation", "Nothing unusual"];
+const feelingOptions = ["Happy & active", "A little fussy", "Sleepy after", "Turned away", "Played with food", "Nothing unusual"];
+
+// Physical observations are tracked separately from mood — they feed the
+// safety reviewer, not the taste profile.
+const physicalOptions = ["None", "Rash or irritation", "Vomiting", "Loose stools", "Constipation", "Swelling"];
+
+const concerningPhysical = physicalOptions.filter((o) => o !== "None");
 
 function LogMealPage() {
   const openSidebar = useOpenSidebar();
@@ -52,6 +58,7 @@ function LogMealPage() {
   const [amount, setAmount] = useState<MealAmount>("Most of it");
   const [reaction, setReaction] = useState<MealReaction>("loved");
   const [feelings, setFeelings] = useState<string[]>([]);
+  const [physical, setPhysical] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -62,6 +69,17 @@ function LogMealPage() {
 
   const toggleFeeling = (f: string) =>
     setFeelings((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
+
+  const togglePhysical = (p: string) =>
+    setPhysical((prev) => {
+      if (p === "None") return prev.includes("None") ? [] : ["None"];
+      const withoutNone = prev.filter((x) => x !== "None");
+      return withoutNone.includes(p)
+        ? withoutNone.filter((x) => x !== p)
+        : [...withoutNone, p];
+    });
+
+  const hasConcerningReaction = physical.some((p) => concerningPhysical.includes(p));
 
   const onPhoto = (file: File | undefined) => {
     if (!file) return;
@@ -81,6 +99,7 @@ function LogMealPage() {
       amount,
       reaction,
       feelings,
+      ...(physical.length && !physical.includes("None") ? { physicalReactions: physical } : {}),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     });
     setSaved(true);
@@ -111,6 +130,7 @@ function LogMealPage() {
                 setSaved(false);
                 setNotes("");
                 setFeelings([]);
+                setPhysical([]);
                 setPhoto(null);
               }}
               className="inline-flex items-center rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
@@ -210,7 +230,7 @@ function LogMealPage() {
               ))}
             </div>
 
-            <p className="mb-2 mt-5 text-xs font-bold text-foreground">Anything you noticed?</p>
+            <p className="mb-2 mt-5 text-xs font-bold text-foreground">How did {baby.name} seem?</p>
             <div className="flex flex-wrap gap-1.5">
               {feelingOptions.map((f) => (
                 <button
@@ -227,6 +247,39 @@ function LogMealPage() {
                 </button>
               ))}
             </div>
+
+            <p className="mb-2 mt-5 text-xs font-bold text-foreground">
+              Any physical reactions? <span className="font-medium text-muted-foreground">(tracked separately — for safety, not taste)</span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {physicalOptions.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => togglePhysical(p)}
+                  className={cn(
+                    "rounded-full px-3 py-1.5 text-[11px] font-bold transition",
+                    physical.includes(p)
+                      ? p === "None"
+                        ? "bg-sage text-sage-foreground shadow-soft"
+                        : "bg-rose text-rose-foreground shadow-soft"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+
+            {hasConcerningReaction ? (
+              <div className="mt-4 rounded-xl border border-rose/70 bg-rose/40 p-3.5">
+                <p className="text-xs leading-relaxed text-rose-foreground">
+                  <strong>I've flagged this.</strong> I'll pause this meal's ingredients in future
+                  plans until you're confident. If {baby.name} shows hives, swelling, vomiting or
+                  breathing difficulty, please contact your pediatrician promptly — that's always
+                  the right first step, and I can never replace it.
+                </p>
+              </div>
+            ) : null}
           </Card>
 
           {/* Notes + photo */}
