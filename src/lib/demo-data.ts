@@ -1826,3 +1826,61 @@ export const seasonalFoods = [
 ];
 
 export const tipCategories = ["All", "New foods", "Textures", "Nutrition", "Refusals", "Safety"];
+
+/* --------------------------- tracking: deeper views ------------------------ */
+
+/** Acceptance pattern by meal slot — drives the "patterns" chart. */
+export const acceptanceByMeal = [
+  { slot: "Breakfast", accepted: 0.86, note: "Most open-minded meal" },
+  { slot: "Lunch", accepted: 0.72, note: "Steady and reliable" },
+  { slot: "Snack", accepted: 0.68, note: "Depends on nap timing" },
+  { slot: "Dinner", accepted: 0.61, note: "Calmest when kept simple" },
+];
+
+/** Foods offered per period, for the Food Journey period selector. */
+export const foodJourney: Record<
+  "week" | "month" | "all",
+  { newFoods: { name: string; emoji: string; when: string; verdict: "loved" | "okay" | "disliked" | "new" }[]; summary: string }
+> = {
+  week: {
+    summary: "Two new foods this week, both introduced at breakfast.",
+    newFoods: [
+      { name: "Spinach", emoji: "🥬", when: "Monday", verdict: "okay" },
+      { name: "Green peas", emoji: "🫛", when: "Wednesday", verdict: "loved" },
+    ],
+  },
+  month: {
+    summary: "Six new foods this month — a comfortable pace at this stage.",
+    newFoods: [
+      { name: "Spinach", emoji: "🥬", when: "This week", verdict: "okay" },
+      { name: "Green peas", emoji: "🫛", when: "This week", verdict: "loved" },
+      { name: "Curd", emoji: "🥛", when: "2 weeks ago", verdict: "loved" },
+      { name: "Peanut powder", emoji: "🥜", when: "3 weeks ago", verdict: "okay" },
+      { name: "Bottle gourd", emoji: "🥒", when: "3 weeks ago", verdict: "disliked" },
+      { name: "Masoor dal", emoji: "🍲", when: "4 weeks ago", verdict: "loved" },
+    ],
+  },
+  all: {
+    summary: "18 foods introduced since solids began — 11 firm favourites.",
+    newFoods: [
+      { name: "Green peas", emoji: "🫛", when: "This week", verdict: "loved" },
+      { name: "Spinach", emoji: "🥬", when: "This week", verdict: "okay" },
+      { name: "Curd", emoji: "🥛", when: "2 weeks ago", verdict: "loved" },
+      { name: "Peanut powder", emoji: "🥜", when: "3 weeks ago", verdict: "okay" },
+      { name: "Bottle gourd", emoji: "🥒", when: "3 weeks ago", verdict: "disliked" },
+      { name: "Masoor dal", emoji: "🍲", when: "4 weeks ago", verdict: "loved" },
+      { name: "Sweet potato", emoji: "🍠", when: "6 weeks ago", verdict: "loved" },
+      { name: "Ragi", emoji: "🌾", when: "7 weeks ago", verdict: "loved" },
+      { name: "Banana", emoji: "🍌", when: "8 weeks ago", verdict: "loved" },
+      { name: "Moong dal", emoji: "🫘", when: "8 weeks ago", verdict: "loved" },
+    ],
+  },
+};
+
+/** Compact "feeding at a glance" tiles for the tracking page. */
+export const feedingAtAGlance = [
+  { label: "Meals offered", value: "18", sub: "last 7 days" },
+  { label: "Different foods", value: "12", sub: "last 7 days" },
+  { label: "Accepted well", value: "14 of 18", sub: "most or all eaten" },
+  { label: "New tastes", value: "2", sub: "both at breakfast" },
+];
