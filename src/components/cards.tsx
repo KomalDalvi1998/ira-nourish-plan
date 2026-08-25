@@ -231,7 +231,7 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
           reminderTones[reminder.tone] ?? reminderTones["sage"]
         )}
       >
-        {reminder.when}
+        {reminderWhen(reminder)}
       </span>
     </div>
   );
