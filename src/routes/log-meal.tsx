@@ -142,6 +142,43 @@ function LogMealPage() {
                   : `Noted that the ${selected.name.toLowerCase()} didn't land. I'll pause it, and when it's time, reintroduce it hidden inside something ${baby.name} loves.`}
             </p>
           </div>
+
+          {/* Summary of what was recorded */}
+          <div className="w-full max-w-md space-y-2 rounded-2xl border border-border bg-background p-4 text-left">
+            <div className="flex items-center gap-3">
+              <img
+                src={selected.image}
+                alt={selected.name}
+                width={768}
+                height={768}
+                className="size-10 rounded-xl object-cover"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-foreground">{selected.name}</p>
+                <p className="text-[11px] text-muted-foreground">Today · {selected.time}</p>
+              </div>
+            </div>
+            {[
+              { label: "Acceptance", value: `${amount} · ${reactions.find((r) => r.id === reaction)?.label}` },
+              { label: "How she seemed", value: feelings.length ? feelings.join(", ") : "Nothing noted" },
+              {
+                label: "Physical signs",
+                value: physical.length && !physical.includes("None") ? physical.join(", ") : "None",
+              },
+              { label: "Your notes", value: notes.trim() || "—" },
+            ].map((row) => (
+              <div key={row.label} className="flex gap-3 border-t border-border pt-2 first:border-0">
+                <span className="w-28 shrink-0 text-[11px] font-bold text-muted-foreground">
+                  {row.label}
+                </span>
+                <span className="min-w-0 flex-1 text-[11px] text-foreground">{row.value}</span>
+              </div>
+            ))}
+            <p className="flex items-center gap-1.5 rounded-xl bg-sage/50 px-3 py-2 text-[11px] font-semibold text-sage-foreground">
+              <Check className="size-3.5 shrink-0" /> Ira has added this to {baby.name}'s history.
+            </p>
+          </div>
+
           <div className="flex gap-2.5">
             <PrimaryButton onClick={() => navigate({ to: "/" })}>Back to today</PrimaryButton>
             <button
@@ -175,6 +212,12 @@ function LogMealPage() {
           {/* Which meal */}
           <Card>
             <SectionTitle icon={ClipboardList} title="Which meal was it?" sub="Pick from the plan, or the closest thing" />
+            {prefillFood ? (
+              <p className="mb-3 rounded-xl bg-primary-soft/60 px-3 py-2 text-[11px] font-semibold text-sage-foreground">
+                Logging around <strong>{prefillFood.name}</strong>
+                {prefillMeal ? ` — I've pre-selected ${prefillMeal.name}.` : " — pick the closest meal below."}
+              </p>
+            ) : null}
             <div className="grid gap-2.5 sm:grid-cols-2">
               {mealOptions.map((m) => (
                 <button
