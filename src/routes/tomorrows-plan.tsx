@@ -1,5 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { CalendarClock, ShoppingBasket, Sparkles } from "lucide-react";
+import { useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Card, Chip, SectionTitle } from "@/components/kit";
@@ -7,6 +8,8 @@ import { IraNote, MealCard, ReminderRow } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
 import { tomorrowsPlan } from "@/lib/demo-data";
+import { ChangeMealDialog, ReworkPlanDialog } from "@/components/dialogs";
+import type { Meal } from "@/lib/types";
 
 export const Route = createFileRoute("/tomorrows-plan")({
   head: () => ({
@@ -28,8 +31,9 @@ export const Route = createFileRoute("/tomorrows-plan")({
 
 function TomorrowsPlanPage() {
   const openSidebar = useOpenSidebar();
-  const navigate = useNavigate();
   const { baby, reminders } = useApp();
+  const [changing, setChanging] = useState<Meal | null>(null);
+  const [reworking, setReworking] = useState(false);
   const planReminders = reminders.filter((r) => ["r3", "r4", "r5"].includes(r.id));
   const pantryUsed = [...new Set(tomorrowsPlan.meals.flatMap((m) => m.usesPantry))];
 
@@ -95,7 +99,7 @@ function TomorrowsPlanPage() {
                   key={meal.id}
                   meal={meal}
                   showWhy
-                  onChange={() => navigate({ to: "/ask-ira" })}
+                  onChange={() => setChanging(meal)}
                 />
               ))}
             </div>
@@ -137,7 +141,7 @@ function TomorrowsPlanPage() {
               and I'll regenerate the plan.
             </p>
             <button
-              onClick={() => navigate({ to: "/ask-ira" })}
+              onClick={() => setReworking(true)}
               className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition hover:brightness-110"
             >
               Regenerate with Ira
@@ -145,6 +149,9 @@ function TomorrowsPlanPage() {
           </Card>
         </div>
       </div>
+
+      <ChangeMealDialog meal={changing} day="tomorrow" onClose={() => setChanging(null)} />
+      <ReworkPlanDialog open={reworking} day="tomorrow" onClose={() => setReworking(false)} />
     </div>
   );
 }

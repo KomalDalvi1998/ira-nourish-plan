@@ -1,5 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheck, Clock3, Salad } from "lucide-react";
+import { useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Card, Disclaimer, ProgressBar, SectionTitle } from "@/components/kit";
@@ -7,6 +8,8 @@ import { IraNote, MealCard, ReminderRow } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
 import { todaysPlan } from "@/lib/demo-data";
+import { ChangeMealDialog, ReworkPlanDialog } from "@/components/dialogs";
+import type { Meal } from "@/lib/types";
 import iraMascot from "@/assets/brand/ira-mascot.png";
 
 export const Route = createFileRoute("/todays-plan")({
@@ -37,9 +40,10 @@ const nutritionGlance = [
 
 function TodaysPlanPage() {
   const openSidebar = useOpenSidebar();
-  const navigate = useNavigate();
   const { baby, reminders } = useApp();
   const todaysReminders = reminders.filter((r) => ["r1", "r2"].includes(r.id));
+  const [changing, setChanging] = useState<Meal | null>(null);
+  const [reworking, setReworking] = useState(false);
 
   return (
     <div>
@@ -65,7 +69,7 @@ function TodaysPlanPage() {
                   key={meal.id}
                   meal={meal}
                   showWhy
-                  onChange={() => navigate({ to: "/ask-ira" })}
+                  onChange={() => setChanging(meal)}
                 />
               ))}
             </div>
@@ -121,7 +125,7 @@ function TodaysPlanPage() {
               rework the day around it.
             </p>
             <button
-              onClick={() => navigate({ to: "/ask-ira" })}
+              onClick={() => setReworking(true)}
               className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition hover:brightness-110"
             >
               Rework today with Ira
@@ -129,6 +133,9 @@ function TodaysPlanPage() {
           </Card>
         </div>
       </div>
+
+      <ChangeMealDialog meal={changing} day="today" onClose={() => setChanging(null)} />
+      <ReworkPlanDialog open={reworking} day="today" onClose={() => setReworking(false)} />
     </div>
   );
 }
