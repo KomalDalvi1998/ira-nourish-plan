@@ -24,6 +24,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TodaysPlanRouteImport } from './routes/todays-plan'
 import { Route as TomorrowsPlanRouteImport } from './routes/tomorrows-plan'
 import { Route as TrackingRouteImport } from './routes/tracking'
+import { Route as DailyTipsArticleIdRouteImport } from './routes/daily-tips.$articleId'
 import { Route as FoodFoodIdRouteImport } from './routes/food.$foodId'
 import { Route as MealMealIdRouteImport } from './routes/meal.$mealId'
 
@@ -102,6 +103,11 @@ const TrackingRoute = TrackingRouteImport.update({
   path: '/tracking',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DailyTipsArticleIdRoute = DailyTipsArticleIdRouteImport.update({
+  id: '/$articleId',
+  path: '/$articleId',
+  getParentRoute: () => DailyTipsRoute,
+} as any)
 const FoodFoodIdRoute = FoodFoodIdRouteImport.update({
   id: '/food/$foodId',
   path: '/food/$foodId',
@@ -116,7 +122,7 @@ const MealMealIdRoute = MealMealIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask-ira': typeof AskIraRoute
-  '/daily-tips': typeof DailyTipsRoute
+  '/daily-tips': typeof DailyTipsRouteWithChildren
   '/food-library': typeof FoodLibraryRoute
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
@@ -129,13 +135,14 @@ export interface FileRoutesByFullPath {
   '/todays-plan': typeof TodaysPlanRoute
   '/tomorrows-plan': typeof TomorrowsPlanRoute
   '/tracking': typeof TrackingRoute
+  '/daily-tips/$articleId': typeof DailyTipsArticleIdRoute
   '/food/$foodId': typeof FoodFoodIdRoute
   '/meal/$mealId': typeof MealMealIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask-ira': typeof AskIraRoute
-  '/daily-tips': typeof DailyTipsRoute
+  '/daily-tips': typeof DailyTipsRouteWithChildren
   '/food-library': typeof FoodLibraryRoute
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/todays-plan': typeof TodaysPlanRoute
   '/tomorrows-plan': typeof TomorrowsPlanRoute
   '/tracking': typeof TrackingRoute
+  '/daily-tips/$articleId': typeof DailyTipsArticleIdRoute
   '/food/$foodId': typeof FoodFoodIdRoute
   '/meal/$mealId': typeof MealMealIdRoute
 }
@@ -155,7 +163,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ask-ira': typeof AskIraRoute
-  '/daily-tips': typeof DailyTipsRoute
+  '/daily-tips': typeof DailyTipsRouteWithChildren
   '/food-library': typeof FoodLibraryRoute
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/todays-plan': typeof TodaysPlanRoute
   '/tomorrows-plan': typeof TomorrowsPlanRoute
   '/tracking': typeof TrackingRoute
+  '/daily-tips/$articleId': typeof DailyTipsArticleIdRoute
   '/food/$foodId': typeof FoodFoodIdRoute
   '/meal/$mealId': typeof MealMealIdRoute
 }
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/todays-plan'
     | '/tomorrows-plan'
     | '/tracking'
+    | '/daily-tips/$articleId'
     | '/food/$foodId'
     | '/meal/$mealId'
   fileRoutesByTo: FileRoutesByTo
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/todays-plan'
     | '/tomorrows-plan'
     | '/tracking'
+    | '/daily-tips/$articleId'
     | '/food/$foodId'
     | '/meal/$mealId'
   id:
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/todays-plan'
     | '/tomorrows-plan'
     | '/tracking'
+    | '/daily-tips/$articleId'
     | '/food/$foodId'
     | '/meal/$mealId'
   fileRoutesById: FileRoutesById
@@ -234,7 +246,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AskIraRoute: typeof AskIraRoute
-  DailyTipsRoute: typeof DailyTipsRoute
+  DailyTipsRoute: typeof DailyTipsRouteWithChildren
   FoodLibraryRoute: typeof FoodLibraryRoute
   GroceryRoute: typeof GroceryRoute
   HelpRoute: typeof HelpRoute
@@ -358,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrackingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/daily-tips/$articleId': {
+      id: '/daily-tips/$articleId'
+      path: '/$articleId'
+      fullPath: '/daily-tips/$articleId'
+      preLoaderRoute: typeof DailyTipsArticleIdRouteImport
+      parentRoute: typeof DailyTipsRoute
+    }
     '/food/$foodId': {
       id: '/food/$foodId'
       path: '/food/$foodId'
@@ -375,10 +394,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DailyTipsRouteChildren {
+  DailyTipsArticleIdRoute: typeof DailyTipsArticleIdRoute
+}
+
+const DailyTipsRouteChildren: DailyTipsRouteChildren = {
+  DailyTipsArticleIdRoute: DailyTipsArticleIdRoute,
+}
+
+const DailyTipsRouteWithChildren = DailyTipsRoute._addFileChildren(
+  DailyTipsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AskIraRoute: AskIraRoute,
-  DailyTipsRoute: DailyTipsRoute,
+  DailyTipsRoute: DailyTipsRouteWithChildren,
   FoodLibraryRoute: FoodLibraryRoute,
   GroceryRoute: GroceryRoute,
   HelpRoute: HelpRoute,
