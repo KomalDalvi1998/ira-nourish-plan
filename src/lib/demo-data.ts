@@ -1520,42 +1520,303 @@ export const chatHistory = [
 /* --------------------------- repeating reminders -------------------------- */
 
 export const repeatReminders: Reminder[] = [
-  { id: "rr1", title: "Morning vitamin drop", sub: "Only if advised by your pediatrician", when: "8:00 AM", tone: "sky", done: false, repeat: "Daily" },
-  { id: "rr2", title: "Sterilise bowls & spoons", sub: "Evening reset for tomorrow", when: "8:30 PM", tone: "lavender", done: false, repeat: "Daily" },
-  { id: "rr3", title: "Pantry check-in", sub: "Tell Ira what's run out", when: "10:00 AM", tone: "honey", done: false, repeat: "Sundays" },
+  { id: "rr1", title: "Morning milk feed before solids", sub: "Milk still leads at this stage", when: "8:00 AM", time: "8:00 AM", category: "Meal time", source: "ira", tone: "sky", done: false, repeat: "Daily" },
+  { id: "rr2", title: "Sterilise bowls & spoons", sub: "Evening reset for tomorrow", when: "8:30 PM", time: "8:30 PM", category: "Routine", source: "you", tone: "lavender", done: false, repeat: "Daily" },
+  { id: "rr3", title: "Pantry check-in", sub: "Tell Ira what's run out", when: "10:00 AM", time: "10:00 AM", category: "Grocery", source: "ira", tone: "honey", done: false, repeat: "Sundays" },
 ];
 
 /* ------------------------------- notifications ---------------------------- */
 
 export const notifications: IraNotification[] = [
-  { id: "n1", category: "meals", title: "Tomorrow's plan is ready", body: "Oats make a gentle debut at breakfast, wrapped in a favourite — banana.", time: "9:15 AM", group: "Today", read: false },
-  { id: "n2", category: "reminders", title: "Soak the moong dal tonight", body: "Two hours of soaking makes tomorrow's chilla strips soft and quick.", time: "8:30 AM", group: "Today", read: false },
-  { id: "n3", category: "pantry", title: "Bananas are at their peak", body: "Best used in the next couple of days — I've planned them into breakfast and snack.", time: "7:45 AM", group: "Today", read: false },
-  { id: "n4", category: "tips", title: "Today's tip: iron loves vitamin C", body: "Pairing ragi with fruit helps the body absorb more iron.", time: "7:00 AM", group: "Today", read: true },
-  { id: "n5", category: "meals", title: "Dinner went beautifully", body: "Most of the khichdi finished — I'll keep it in gentle rotation.", time: "6:40 PM", group: "Yesterday", read: true },
-  { id: "n6", category: "insights", title: "Weekly variety report", body: "18 foods introduced, 6 new this month. Breakfasts are the strongest meal.", time: "9:00 AM", group: "Yesterday", read: true },
-  { id: "n7", category: "pantry", title: "Masoor dal is running low", body: "About 150 g left — I've added it to your shopping list.", time: "4:20 PM", group: "This week", read: true },
-  { id: "n8", category: "reminders", title: "Peanut introduction, week 3", body: "Two tiny tries so far, no reactions. The next supervised taste is planned for Friday.", time: "10:05 AM", group: "This week", read: true },
+  {
+    id: "n1",
+    category: "meals",
+    title: "Tomorrow's plan is ready",
+    body: "Oats make a gentle debut at breakfast, wrapped in a favourite — banana.",
+    detail:
+      "I built tomorrow around three things: one small new food at the meal Anvi is most open to, a lunch she already loves, and a dinner that starts soft finger foods. Everything comes from your pantry, so there's nothing to buy. If tomorrow looks busier than usual, tell me and I'll simplify it.",
+    actionLabel: "See tomorrow's plan",
+    actionTo: "/tomorrows-plan",
+    time: "9:15 AM",
+    group: "Today",
+    read: false,
+  },
+  {
+    id: "n2",
+    category: "reminders",
+    title: "Soak the moong dal tonight",
+    body: "Two hours of soaking makes tomorrow's chilla strips soft and quick.",
+    detail:
+      "Soaked dal blends smoother and cooks faster, which matters when you're making breakfast with a baby on your hip. Rinse, cover with water and leave it on the counter tonight — I've added it to your reminders for 9:00 PM.",
+    actionLabel: "Open reminders",
+    actionTo: "/reminders",
+    time: "8:30 AM",
+    group: "Today",
+    read: false,
+  },
+  {
+    id: "n3",
+    category: "pantry",
+    title: "Bananas are at their peak",
+    body: "Best used in the next couple of days — I've planned them into breakfast and snack.",
+    detail:
+      "Your bananas are ripe now, which is exactly when they mash best. I've placed them in tomorrow's porridge and the afternoon snack. If they soften further, they still work beautifully stirred into a warm porridge rather than served plain.",
+    actionLabel: "View pantry",
+    actionTo: "/grocery",
+    time: "7:45 AM",
+    group: "Today",
+    read: false,
+  },
+  {
+    id: "n4",
+    category: "tips",
+    title: "Today's tip: pair iron-rich foods with fruit",
+    body: "Serving ragi or dal alongside fruit is a simple, widely recommended habit.",
+    detail:
+      "Plant sources of iron are generally better absorbed when eaten with vitamin-C-rich foods, so a spoon of fruit alongside ragi or dal is an easy habit to build. This is general guidance, not a prescription — your pediatrician is the right person for anything specific to Anvi.",
+    actionLabel: "Read more tips",
+    actionTo: "/daily-tips",
+    time: "7:00 AM",
+    group: "Today",
+    read: true,
+  },
+  {
+    id: "n5",
+    category: "meals",
+    title: "Dinner went beautifully",
+    body: "Most of the khichdi finished — I'll keep it in gentle rotation.",
+    detail:
+      "You logged most of the khichdi eaten with a happy mood. That's now part of Anvi's history, so I'll keep khichdi as a trusted base and use it to carry newer flavours like spinach and pumpkin.",
+    actionLabel: "See tracking",
+    actionTo: "/tracking",
+    time: "6:40 PM",
+    group: "Yesterday",
+    read: true,
+  },
+  {
+    id: "n6",
+    category: "insights",
+    title: "Weekly variety report",
+    body: "18 foods introduced, 6 new this month. Breakfasts are the strongest meal.",
+    detail:
+      "Across the last seven days Anvi was offered 4–6 different foods a day, with breakfast showing the highest acceptance. That's why I keep placing first tastes before 9 AM. Two foods are currently paused after refusals; I'll re-offer them gently in about ten days.",
+    actionLabel: "Open tracking",
+    actionTo: "/tracking",
+    time: "9:00 AM",
+    group: "Yesterday",
+    read: true,
+  },
+  {
+    id: "n7",
+    category: "pantry",
+    title: "Masoor dal is running low",
+    body: "About 150 g left — I've added it to your shopping list.",
+    detail:
+      "At the rate you've been cooking, the masoor dal covers roughly two more meals. It's on your shopping list now, so you can pick it up whenever you're out. I won't plan more than two masoor meals until it's restocked.",
+    actionLabel: "Open shopping list",
+    actionTo: "/grocery",
+    time: "4:20 PM",
+    group: "This week",
+    read: true,
+  },
+  {
+    id: "n8",
+    category: "reminders",
+    title: "Peanut introduction, week 3",
+    body: "Two tiny tries so far, no reactions noted. The next supervised taste is planned for Friday.",
+    detail:
+      "You've logged two small tastes of smooth peanut powder stirred into porridge, both with nothing unusual noted. The usual approach is small, regular exposures in the morning at home. Please keep following your pediatrician's guidance on allergens — I only track what you log.",
+    actionLabel: "Log the next taste",
+    actionTo: "/log-meal",
+    time: "10:05 AM",
+    group: "This week",
+    read: true,
+  },
 ];
 
 /* ------------------------------ tips library ------------------------------ */
 
 export const tipsLibrary: DailyTip[] = [
   { id: "tip-2", tag: "Textures", title: "Lumps are a skill, not a risk to rush", body: "Move from purees to soft mashes gradually, over weeks. A few tiny, squishable lumps in a familiar mash is the gentlest next step." },
-  { id: "tip-3", tag: "New foods", title: "One new food at a time", body: "Introduce new foods singly, in the morning, and wait a day or two before the next. It makes any reaction easy to spot and trace." },
-  { id: "tip-4", tag: "Refusals", title: "A refused food isn't a rejected food", body: "Babies often need 8–10 calm exposures before a food feels familiar. Pause, then re-offer mixed into something already loved." },
-  { id: "tip-5", tag: "Mealtime rhythm", title: "Milk first, solids second — for now", body: "Under 8 months, milk feeds still carry most nutrition. Offer solids after or between milk, and let appetite lead." },
+  { id: "tip-3", tag: "New foods", title: "One new food at a time", body: "Introduce new foods singly, in the morning, and wait a day or two before the next. It makes anything unusual easy to spot and trace." },
+  { id: "tip-4", tag: "Refusals", title: "A refused food isn't a rejected food", body: "Babies often need many calm exposures before a food feels familiar. Pause, then re-offer mixed into something already loved." },
+  { id: "tip-5", tag: "Mealtime rhythm", title: "Milk first, solids second — for now", body: "In the early months of solids, milk feeds still carry most of the nourishment. Offer solids after or between milk, and let appetite lead." },
   { id: "tip-6", tag: "Self-feeding", title: "Let little hands help", body: "Offering a pre-loaded spoon or a soft strip to hold builds coordination and trust — mess is part of the learning." },
-  { id: "tip-7", tag: "Hydration", title: "Tiny sips of water with meals", body: "A few sips from an open cup alongside meals is good practice and helps digestion — no need for large amounts yet." },
+  { id: "tip-7", tag: "Hydration", title: "Tiny sips of water with meals", body: "A few sips from an open cup alongside meals is good practice — no need for large amounts yet." },
 ];
 
 export const knowledgeCorner: KnowledgeArticle[] = [
-  { id: "k1", tag: "Getting started", title: "The first 30 days of solids: a calm roadmap", minutes: 6 },
-  { id: "k2", tag: "Safety", title: "Choking hazards by age, and how to serve safely", minutes: 8 },
-  { id: "k3", tag: "Allergens", title: "Introducing peanut, egg and dairy with confidence", minutes: 7 },
-  { id: "k4", tag: "Textures", title: "From puree to finger food: a stage-by-stage guide", minutes: 5 },
-  { id: "k5", tag: "Nutrition", title: "Iron in the second half of the first year", minutes: 4 },
+  {
+    id: "k1",
+    tag: "Getting started",
+    title: "The first 30 days of solids: a calm roadmap",
+    minutes: 6,
+    intro:
+      "The first month of solids is not about how much your baby eats. It's about letting them meet food — the smell, the spoon, the sitting-up, the mess — while milk keeps doing the heavy lifting.",
+    sections: [
+      {
+        heading: "Week 1 — one meal, one food",
+        body: "Pick a calm time of day when your baby is alert but not ravenous, usually mid-morning. Offer one or two teaspoons of a single smooth food and stop when they turn away.",
+        points: [
+          "Sit them upright, well supported, and stay at eye level.",
+          "Expect most of it to come back out — that's normal coordination, not refusal.",
+          "Keep milk feeds exactly as they were.",
+        ],
+      },
+      {
+        heading: "Week 2 — build a small routine",
+        body: "Add a second food, still smooth, still one at a time. A gap of a day or two between new foods makes anything unusual easy to trace back.",
+      },
+      {
+        heading: "Weeks 3–4 — texture and rhythm",
+        body: "Start thickening. A puree with a few squishable lumps is the natural next step, and most babies handle it sooner than parents expect.",
+        points: [
+          "Two small meals a day is plenty by the end of the month.",
+          "Repeat foods they liked; re-offer ones they didn't, without pressure.",
+        ],
+      },
+      {
+        heading: "What Ira does with this",
+        body: "Every meal you log tells me which foods are becoming familiar and which need another gentle try, so the plan moves at your baby's pace rather than a calendar's.",
+      },
+    ],
+    askIra: [
+      "What should our first week of solids look like?",
+      "How much should she actually be eating?",
+      "When should I add a second meal?",
+    ],
+  },
+  {
+    id: "k2",
+    tag: "Safety",
+    title: "Serving safely: textures, sizes and supervision",
+    minutes: 8,
+    intro:
+      "Safe serving is mostly about three habits: the right texture, the right shape, and an adult sitting alongside. None of it needs to be complicated.",
+    sections: [
+      {
+        heading: "The squish test",
+        body: "If you can flatten a piece easily between your thumb and forefinger, it's soft enough. If it needs real pressure, it needs more cooking.",
+      },
+      {
+        heading: "Shapes to avoid for now",
+        body: "Small, hard, round or sticky foods are the ones to keep off the tray at this stage.",
+        points: [
+          "Whole nuts, popcorn, hard raw vegetable pieces.",
+          "Whole grapes and cherry tomatoes — quarter them lengthways instead.",
+          "Large spoonfuls of thick nut butters; thin them into porridge instead.",
+        ],
+      },
+      {
+        heading: "Always at the table",
+        body: "Seat your baby upright and stay with them for the whole meal. No eating in the car seat, in a moving pram, or lying back.",
+      },
+      {
+        heading: "If something worries you",
+        body: "Coughing and spluttering is usually gagging, which is a normal protective reflex. Silence with distress is not. Learning infant first aid from a certified local course is genuinely worth the afternoon, and your pediatrician is the right person for any concern about your baby specifically.",
+      },
+    ],
+    askIra: [
+      "Is this food the right texture for her stage?",
+      "How should I cut soft finger foods?",
+      "What's the difference between gagging and choking?",
+    ],
+  },
+  {
+    id: "k3",
+    tag: "Allergens",
+    title: "Introducing common allergens with confidence",
+    minutes: 7,
+    intro:
+      "Current guidance in most countries is to introduce common allergen foods early and keep them in the diet regularly, rather than delaying them. Your pediatrician should guide the specifics for your baby, especially if there's family history or eczema.",
+    sections: [
+      {
+        heading: "One at a time, in the morning",
+        body: "Offer a very small amount of a single allergen food at home, earlier in the day, so you have hours of normal waking time afterwards to notice anything unusual.",
+      },
+      {
+        heading: "Make it baby-safe",
+        body: "Allergen foods need the same texture rules as everything else: smooth peanut powder stirred into porridge, well-cooked egg mashed soft, plain unsweetened curd.",
+      },
+      {
+        heading: "Keep it in rotation",
+        body: "Once a food is tolerated, offering it regularly is generally recommended rather than trying it once and stopping.",
+      },
+      {
+        heading: "When to stop and call",
+        body: "Hives, swelling of the face or lips, vomiting, or any breathing difficulty means stop and contact medical help straight away. Ira never assesses symptoms — that's always a clinician's job.",
+      },
+    ],
+    askIra: [
+      "How do I introduce peanut safely?",
+      "What's our peanut introduction schedule so far?",
+      "Which allergens has she already tried?",
+    ],
+  },
+  {
+    id: "k4",
+    tag: "Textures",
+    title: "From puree to finger food: a stage-by-stage guide",
+    minutes: 5,
+    intro:
+      "Texture progress is a skill your baby practises, and practice needs opportunity. Staying on smooth purees for a long time makes the next step harder, not safer.",
+    sections: [
+      {
+        heading: "Smooth",
+        body: "Thin, spoon-drop purees. The goal here is accepting the spoon and moving food to the back of the mouth.",
+      },
+      {
+        heading: "Soft mash with lumps",
+        body: "Mash with a fork rather than blending. Tiny soft lumps teach the tongue and jaw to work, which supports both eating and speech sounds later.",
+      },
+      {
+        heading: "Soft strips and pre-loaded spoons",
+        body: "Strips roughly the length of your finger are easiest for a whole-fist grip. Chilla strips, steamed carrot batons and soft-cooked sweet potato wedges all work.",
+      },
+      {
+        heading: "Lumpier family food",
+        body: "Gradually, minus added salt and sugar. This is where your baby joins the table properly.",
+      },
+    ],
+    askIra: [
+      "What texture should I be offering now?",
+      "Give me finger food ideas from my pantry",
+      "She gags on lumps — should I go back to purees?",
+    ],
+  },
+  {
+    id: "k5",
+    tag: "Nutrition",
+    title: "Iron-rich foods in the second half of the first year",
+    minutes: 4,
+    intro:
+      "Iron is one of the few nutrients where solids genuinely start to matter, because a baby's own stores gradually decline over the first year.",
+    sections: [
+      {
+        heading: "Where it comes from",
+        body: "Common iron-containing first foods include lentils and dals, ragi, well-cooked minced meats, egg yolk and green leafy vegetables cooked soft.",
+      },
+      {
+        heading: "Pair it with fruit",
+        body: "Plant sources are generally better absorbed alongside vitamin-C-rich foods, so a spoon of fruit with a dal or ragi meal is a simple habit.",
+      },
+      {
+        heading: "Little and often",
+        body: "One iron-containing food a day, offered consistently, matters more than any single big meal.",
+      },
+      {
+        heading: "A note on supplements",
+        body: "Whether your baby needs an iron supplement is a medical decision. Ira will never suggest one — please raise it with your pediatrician.",
+      },
+    ],
+    askIra: [
+      "Which iron-rich foods has she had this week?",
+      "Plan a meal with dal and fruit",
+      "Is she getting enough variety?",
+    ],
+  },
 ];
+
 
 export const seasonalFoods = [
   { emoji: "🥭", name: "Mango" },
