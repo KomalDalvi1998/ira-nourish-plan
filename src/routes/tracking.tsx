@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   Check,
   Heart,
   LineChart,
+  Route as RouteIcon,
   Salad,
   Sparkles,
   ThumbsDown,
@@ -14,7 +16,7 @@ import { Card, Disclaimer, ProgressBar, SectionTitle } from "@/components/kit";
 import { StatCard } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
-import { trackingStats } from "@/lib/demo-data";
+import { acceptanceByMeal, feedingAtAGlance, foodJourney, trackingStats } from "@/lib/demo-data";
 import { buildObservations } from "@/lib/ai/personalization";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +42,8 @@ function TrackingPage() {
   const openSidebar = useOpenSidebar();
   const { baby, mealLogs } = useApp();
   const observations = buildObservations(mealLogs);
+  const [period, setPeriod] = useState<"week" | "month" | "all">("week");
+  const journey = foodJourney[period];
 
   return (
     <div>
@@ -57,6 +61,20 @@ function TrackingPage() {
         <StatCard icon={ThumbsDown} tone="lavender" value={trackingStats.foodsDisliked} label="Refused (for now)" />
         <StatCard icon={Sparkles} tone="sky" value={`${trackingStats.varietyScore}%`} label="Variety score" />
       </div>
+
+      {/* Feeding at a glance */}
+      <Card className="mt-5">
+        <SectionTitle title="Feeding at a glance" sub="The week in four numbers" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {feedingAtAGlance.map((g) => (
+            <div key={g.label} className="rounded-xl bg-muted p-3.5">
+              <p className="text-lg font-extrabold text-foreground">{g.value}</p>
+              <p className="text-[11px] font-bold text-foreground">{g.label}</p>
+              <p className="text-[10px] text-muted-foreground">{g.sub}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
@@ -107,6 +125,91 @@ function TrackingPage() {
               ))}
             </div>
             <Disclaimer className="mt-4" />
+          </Card>
+
+          {/* Acceptance patterns */}
+          <Card>
+            <SectionTitle
+              icon={LineChart}
+              title="Patterns by meal"
+              sub="How much lands, slot by slot"
+            />
+            <div className="space-y-3.5">
+              {acceptanceByMeal.map((a) => (
+                <div key={a.slot}>
+                  <div className="mb-1 flex items-center justify-between">
+                    <span className="text-xs font-bold text-foreground">{a.slot}</span>
+                    <span className="text-[11px] font-semibold text-sage-foreground">
+                      {Math.round(a.accepted * 100)}% accepted
+                    </span>
+                  </div>
+                  <ProgressBar value={a.accepted} />
+                  <p className="mt-1 text-[11px] text-muted-foreground">{a.note}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Food journey */}
+          <Card>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <SectionTitle
+                icon={RouteIcon}
+                title="Food journey"
+                sub={journey.summary}
+                className="mb-0"
+              />
+              <div className="flex gap-1.5">
+                {(["week", "month", "all"] as const).map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setPeriod(p)}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-[11px] font-bold transition",
+                      period === p
+                        ? "bg-primary text-primary-foreground shadow-soft"
+                        : "bg-muted text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {p === "week" ? "This week" : p === "month" ? "This month" : "All time"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {journey.newFoods.map((f) => (
+                <div
+                  key={`${f.name}-${f.when}`}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-background p-3"
+                >
+                  <span className="text-xl">{f.emoji}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold text-foreground">{f.name}</span>
+                    <span className="block text-[10px] text-muted-foreground">{f.when}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold",
+                      f.verdict === "loved"
+                        ? "bg-sage text-sage-foreground"
+                        : f.verdict === "okay"
+                          ? "bg-honey text-honey-foreground"
+                          : f.verdict === "disliked"
+                            ? "bg-rose text-rose-foreground"
+                            : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {f.verdict === "loved"
+                      ? "Loved"
+                      : f.verdict === "okay"
+                        ? "Okay"
+                        : f.verdict === "disliked"
+                          ? "Paused"
+                          : "New"}
+                  </span>
+                </div>
+              ))}
+            </div>
           </Card>
 
           {/* Trends */}
