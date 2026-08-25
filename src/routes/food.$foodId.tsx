@@ -69,12 +69,13 @@ function FoodDetailsPage() {
   const navigate = useNavigate();
   const { baby, viewFood } = useApp();
 
+  const food = foods.find((f) => f.id === foodId);
+
   // Browsing history powers "Recently viewed" in the library.
   useEffect(() => {
-    viewFood(food.id);
+    if (food) viewFood(food.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [food.id]);
-  const food = foods.find((f) => f.id === foodId);
+  }, [foodId]);
 
   if (!food) return <FoodNotFound />;
 
