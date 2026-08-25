@@ -1316,15 +1316,17 @@ export const meals: Meal[] = [
 /* -------------------------------- day plans ------------------------------- */
 
 export const todayReminders: Reminder[] = [
-  { id: "r1", title: "Soak moong dal", sub: "For tomorrow's chilla batter", when: "Tonight · 9:00 PM", tone: "honey", done: false },
-  { id: "r2", title: "Steam sweet potato", sub: "For tonight's dinner mash", when: "Today · 5:30 PM", tone: "sage", done: false },
+  { id: "r1", title: "Soak moong dal", sub: "For tomorrow's chilla batter", when: "Today · 9:00 PM", dueDate: isoDay(0), time: "9:00 PM", category: "Meal prep", source: "ira", tone: "honey", done: false },
+  { id: "r2", title: "Steam sweet potato", sub: "For tonight's dinner mash", when: "Today · 5:30 PM", dueDate: isoDay(0), time: "5:30 PM", category: "Meal prep", source: "ira", tone: "sage", done: false },
 ];
 
 export const tomorrowReminders: Reminder[] = [
-  { id: "r3", title: "Soak moong dal tonight", sub: "2 hours minimum — chilla batter", when: "Tonight · 9:00 PM", tone: "honey", done: false },
-  { id: "r4", title: "Take out frozen peas", sub: "Move to the fridge shelf", when: "Tonight · 9:00 PM", tone: "sky", done: false },
-  { id: "r5", title: "Mash bananas early", sub: "They're at peak ripeness", when: "Tomorrow · 7:30 AM", tone: "sage", done: false },
+  { id: "r3", title: "Take out frozen peas", sub: "Move to the fridge shelf", when: "Today · 9:00 PM", dueDate: isoDay(0), time: "9:00 PM", category: "Meal prep", source: "ira", tone: "sky", done: false },
+  { id: "r4", title: "Mash bananas early", sub: "They're at peak ripeness", when: "Tomorrow · 7:30 AM", dueDate: isoDay(1), time: "7:30 AM", category: "Meal prep", source: "ira", tone: "sage", done: false },
+  { id: "r5", title: "Offer oats at breakfast", sub: "First taste — one new food only", when: "Tomorrow · 8:00 AM", dueDate: isoDay(1), time: "8:00 AM", category: "Food introduction", source: "ira", tone: "lavender", done: false },
+  { id: "r6", title: "Pick up curd and carrots", sub: "Both are running low", when: "Sat · 10:00 AM", dueDate: isoDay(2), time: "10:00 AM", category: "Grocery", source: "ira", tone: "blush", done: false },
 ];
+
 
 export const todaysPlan: DayPlan = {
   day: "today",
