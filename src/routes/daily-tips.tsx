@@ -109,8 +109,10 @@ function DailyTipsPage() {
             <SectionTitle icon={BookOpen} title="Knowledge corner" sub="Deeper reads for quiet moments" />
             <div className="space-y-2">
               {knowledgeCorner.map((a) => (
-                <div
+                <Link
                   key={a.id}
+                  to="/daily-tips/$articleId"
+                  params={{ articleId: a.id }}
                   className="flex items-center gap-3 rounded-xl border border-border bg-background p-3.5 transition hover:bg-muted"
                 >
                   <IconBadge tone="lavender" icon={BookOpen} className="size-8" />
@@ -123,7 +125,7 @@ function DailyTipsPage() {
                     </p>
                   </div>
                   <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
-                </div>
+                </Link>
               ))}
             </div>
           </Card>
