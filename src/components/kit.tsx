@@ -3,8 +3,8 @@
  * Pages compose these instead of writing ad-hoc styles.
  */
 import { Link } from "@tanstack/react-router";
-import { MessageCircleHeart } from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import { MessageCircleHeart, X } from "lucide-react";
+import { useEffect, type ComponentType, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import type { ChipTone, MealTag } from "@/lib/types";
@@ -314,3 +314,120 @@ export function Field({
 
 export const inputClass =
   "w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-ring";
+
+/* ---------------------------------- Modal --------------------------------- */
+
+/**
+ * A small, dependency-free dialog. Closing always runs `onClose`, which the
+ * notification feed uses to mark an item read.
+ */
+export function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  footer,
+  size = "md",
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: "sm" | "md" | "lg";
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const widths = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-2xl" };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+      <div
+        className="absolute inset-0 bg-foreground/25 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={cn(
+          "relative w-full overflow-hidden rounded-2xl border border-border bg-card shadow-lift",
+          widths[size]
+        )}
+      >
+        <div className="flex items-start gap-3 border-b border-border px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-extrabold text-foreground">{title}</h2>
+            {subtitle ? (
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{subtitle}</p>
+            ) : null}
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="max-h-[65vh] overflow-y-auto px-5 py-4">{children}</div>
+        {footer ? (
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border bg-background/60 px-5 py-3.5">
+            {footer}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------- Choice row ------------------------------- */
+
+/** A large tappable option used inside dialogs (Change meal, Rework plan). */
+export function ChoiceRow({
+  icon: Icon,
+  title,
+  sub,
+  onClick,
+  selected,
+}: {
+  icon?: ComponentType<{ className?: string }>;
+  title: string;
+  sub?: string;
+  onClick: () => void;
+  selected?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-xl border p-3.5 text-left transition",
+        selected
+          ? "border-primary bg-sage/50 shadow-soft"
+          : "border-border bg-background hover:bg-muted"
+      )}
+    >
+      {Icon ? (
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sage text-sage-foreground">
+          <Icon className="size-4" />
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-bold text-foreground">{title}</span>
+        {sub ? <span className="block text-[11px] text-muted-foreground">{sub}</span> : null}
+      </span>
+    </button>
+  );
+}
