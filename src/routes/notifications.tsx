@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bell,
   CalendarCheck,
@@ -11,7 +11,7 @@ import {
 import { useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
-import { Card, SectionTitle, Toggle } from "@/components/kit";
+import { Card, SectionTitle, Toggle, Modal, SoftButton, PrimaryButton } from "@/components/kit";
 import { IraNote } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
@@ -62,7 +62,9 @@ function NotificationsPage() {
   const openSidebar = useOpenSidebar();
   const { baby, notifications, unreadNotifications, markNotificationRead, markAllNotificationsRead } =
     useApp();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<NotificationCategory | "all">("all");
+  const [openNote, setOpenNote] = useState<IraNotification | null>(null);
   const [settings, setSettings] = useState({
     plans: true,
     reminders: true,
@@ -130,7 +132,7 @@ function NotificationsPage() {
                     return (
                       <button
                         key={n.id}
-                        onClick={() => markNotificationRead(n.id)}
+                        onClick={() => setOpenNote(n)}
                         className={cn(
                           "flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition",
                           n.read
@@ -237,6 +239,50 @@ function NotificationsPage() {
           </IraNote>
         </div>
       </div>
+
+      {/* Detail dialog — closing it marks the notification read. */}
+      <Modal
+        open={!!openNote}
+        onClose={() => {
+          if (openNote) markNotificationRead(openNote.id);
+          setOpenNote(null);
+        }}
+        title={openNote?.title ?? ""}
+        subtitle={
+          openNote ? `${categoryMeta[openNote.category].label} · ${openNote.group} · ${openNote.time}` : ""
+        }
+        footer={
+          <>
+            <SoftButton
+              onClick={() => {
+                if (openNote) markNotificationRead(openNote.id);
+                setOpenNote(null);
+              }}
+            >
+              Close
+            </SoftButton>
+            {openNote?.actionTo ? (
+              <PrimaryButton
+                onClick={() => {
+                  const to = openNote.actionTo!;
+                  markNotificationRead(openNote.id);
+                  setOpenNote(null);
+                  navigate({ to });
+                }}
+              >
+                {openNote.actionLabel ?? "Open"}
+              </PrimaryButton>
+            ) : null}
+          </>
+        }
+      >
+        <p className="text-[13px] leading-relaxed text-foreground">{openNote?.body}</p>
+        {openNote?.detail ? (
+          <p className="mt-3 rounded-xl bg-muted p-3.5 text-xs leading-relaxed text-muted-foreground">
+            {openNote.detail}
+          </p>
+        ) : null}
+      </Modal>
     </div>
   );
 }

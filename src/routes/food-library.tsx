@@ -46,19 +46,39 @@ const featuredIds = ["moong-dal", "banana", "sweet-potato"];
 function FoodLibraryPage() {
   const openSidebar = useOpenSidebar();
   const navigate = useNavigate();
-  const { baby } = useApp();
+  const { baby, recentFoodIds } = useApp();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<(typeof categories)[number]>("All");
   const [ageFilter, setAgeFilter] = useState(ageFilters[0]);
 
   const featured = foods.filter((f) => featuredIds.includes(f.id));
-  const recentlyViewed = foods.filter((f) => ["banana", "ragi", "peanut-powder"].includes(f.id));
+  const recentlyViewed = recentFoodIds
+    .map((id) => foods.find((f) => f.id === id))
+    .filter((f): f is (typeof foods)[number] => !!f)
+    .slice(0, 5);
+
+  const matchesAge = (f: (typeof foods)[number]) =>
+    ageFilter === "All ages" ||
+    (ageFilter === "For her age (7m)" && (f.ageFrom === "6m+" || f.ageFrom === "7m+")) ||
+    (ageFilter === "6–8 months" && (f.ageFrom === "6m+" || f.ageFrom === "7m+" || f.ageFrom === "8m+")) ||
+    (ageFilter === "8–10 months" && (f.ageFrom === "8m+" || f.ageFrom === "10m+"));
+
+  /** Result count per category, respecting the active search + age filter. */
+  const categoryCounts = useMemo(() => {
+    const base = foods.filter(
+      (f) => matchesAge(f) && (!query || f.name.toLowerCase().includes(query.toLowerCase()))
+    );
+    return Object.fromEntries(
+      categories.map((c) => [c, c === "All" ? base.length : base.filter((f) => f.category === c).length])
+    ) as Record<(typeof categories)[number], number>;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, ageFilter]);
 
   const filtered = useMemo(() => {
     return foods.filter((f) => {
       if (category !== "All" && f.category !== category) return false;
       if (query && !f.name.toLowerCase().includes(query.toLowerCase())) return false;
-      if (ageFilter === "For her age (7m)" && f.ageFrom !== "6m+" && f.ageFrom !== "7m+") return false;
+      if (!matchesAge(f)) return false;
       return true;
     });
   }, [query, category, ageFilter]);
@@ -107,6 +127,27 @@ function FoodLibraryPage() {
 
       <div className="grid gap-5 lg:grid-cols-4">
         <div className="space-y-5 lg:col-span-3">
+          {/* All foods */}
+          <Card>
+            <SectionTitle
+              icon={BookOpen}
+              title={query ? `Results for “${query}”` : "All foods"}
+              sub={`${filtered.length} food${filtered.length === 1 ? "" : "s"} · ${
+                category !== "All" ? category : "every category"
+              } · ${ageFilter}`}
+            />
+            {filtered.length ? (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {filtered.map((f) => (
+                  <FoodCard key={f.id} food={f} />
+                ))}
+              </div>
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Nothing matches that search — try another word, or ask me and I'll find it for you.
+              </p>
+            )}
+          </Card>
           {/* Featured */}
           <Card>
             <SectionTitle
@@ -121,31 +162,12 @@ function FoodLibraryPage() {
             </div>
           </Card>
 
-          {/* All foods */}
-          <Card>
-            <SectionTitle
-              icon={BookOpen}
-              title="All foods"
-              sub={`${filtered.length} foods ${category !== "All" ? `in ${category}` : "across every category"}`}
-            />
-            {filtered.length ? (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {filtered.map((f) => (
-                  <FoodCard key={f.id} food={f} />
-                ))}
-              </div>
-            ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                Nothing matches that search — try another word, or ask me and I'll find it for you.
-              </p>
-            )}
-          </Card>
         </div>
 
         {/* Right rail */}
         <div className="space-y-5">
           <Card>
-            <SectionTitle title="Browse by category" />
+            <SectionTitle title="Browse by category" sub="Counts reflect your search and age filter" />
             <div className="flex flex-wrap gap-1.5">
               {categories.map((c) => (
                 <button
@@ -159,6 +181,7 @@ function FoodLibraryPage() {
                   )}
                 >
                   {c}
+                  <span className="ml-1.5 opacity-70">{categoryCounts[c]}</span>
                 </button>
               ))}
             </div>
@@ -167,6 +190,11 @@ function FoodLibraryPage() {
           <Card>
             <SectionTitle icon={Clock3} title="Recently viewed" />
             <div className="space-y-2.5">
+              {!recentlyViewed.length ? (
+                <p className="text-xs text-muted-foreground">
+                  Foods you open will show up here for quick access.
+                </p>
+              ) : null}
               {recentlyViewed.map((f) => (
                 <button
                   key={f.id}

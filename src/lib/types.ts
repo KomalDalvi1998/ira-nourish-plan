@@ -130,15 +130,30 @@ export interface Meal {
   usesPantry: string[]; // pantry item names used
 }
 
+/** Categories keep reminders scannable and let the planner group its own nudges. */
+export type ReminderCategory =
+  | "Meal prep"
+  | "Meal time"
+  | "Grocery"
+  | "Food introduction"
+  | "Routine";
+
 export interface Reminder {
   id: string;
   title: string;
   sub: string;
+  /** Legacy/display fallback. Prefer `dueDate` + `time` — see src/lib/reminders.ts. */
   when: string;
   tone: ChipTone;
   done: boolean;
   repeat?: string; // e.g. "Daily", "Sundays" — repeating reminders
+  dueDate?: string; // ISO yyyy-mm-dd for one-off reminders
+  time?: string; // "9:00 PM"
+  category?: ReminderCategory;
+  /** "ira" = suggested by the prep planner, "you" = added by the parent. */
+  source?: "ira" | "you";
 }
+
 
 export interface DayPlan {
   day: "today" | "tomorrow";
@@ -208,11 +223,21 @@ export interface IraInsight {
   body: string;
 }
 
+export interface ArticleSection {
+  heading: string;
+  body: string;
+  points?: string[];
+}
+
 export interface KnowledgeArticle {
   id: string;
   tag: string;
   title: string;
   minutes: number;
+  intro: string;
+  sections: ArticleSection[];
+  /** Suggested questions that open Ask Ira with this article as context. */
+  askIra: string[];
 }
 
 /* ------------------------------- notifications ---------------------------- */
@@ -227,7 +252,12 @@ export interface IraNotification {
   time: string;
   group: "Today" | "Yesterday" | "This week";
   read: boolean;
+  /** Longer explanation shown in the notification detail dialog. */
+  detail?: string;
+  actionLabel?: string;
+  actionTo?: string;
 }
+
 
 /* ---------------------------------- chat --------------------------------- */
 

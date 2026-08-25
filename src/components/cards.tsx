@@ -7,6 +7,7 @@ import type { ComponentType } from "react";
 
 import { cn } from "@/lib/utils";
 import type { DailyTip, Food, IraInsight, Meal, Reminder } from "@/lib/types";
+import { reminderWhen } from "@/lib/reminders";
 import { Card, Chip, IconBadge, TagList } from "./kit";
 import { useApp } from "@/lib/store";
 
@@ -215,7 +216,14 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
         >
           {reminder.title}
         </p>
-        <p className="text-[11px] text-muted-foreground">{reminder.sub}</p>
+        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          {reminder.source === "ira" ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-lavender px-1.5 py-0.5 text-[9px] font-bold text-lavender-foreground">
+              <Sparkles className="size-2.5" /> Ira suggested
+            </span>
+          ) : null}
+          <span className="truncate">{reminder.sub}</span>
+        </p>
       </div>
       <span
         className={cn(
@@ -223,7 +231,7 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
           reminderTones[reminder.tone] ?? reminderTones["sage"]
         )}
       >
-        {reminder.when}
+        {reminderWhen(reminder)}
       </span>
     </div>
   );

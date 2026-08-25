@@ -16,6 +16,8 @@ import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
 import { foods } from "@/lib/demo-data";
 import type { Food } from "@/lib/types";
+import { foodContext } from "@/lib/ask-ira-context";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/food/$foodId")({
   head: ({ params }) => {
@@ -65,8 +67,15 @@ function FoodDetailsPage() {
   const { foodId } = Route.useParams();
   const openSidebar = useOpenSidebar();
   const navigate = useNavigate();
-  const { baby } = useApp();
+  const { baby, viewFood } = useApp();
+
   const food = foods.find((f) => f.id === foodId);
+
+  // Browsing history powers "Recently viewed" in the library.
+  useEffect(() => {
+    if (food) viewFood(food.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foodId]);
 
   if (!food) return <FoodNotFound />;
 
@@ -122,13 +131,13 @@ function FoodDetailsPage() {
 
             <div className="mt-4 flex flex-wrap gap-2.5">
               <button
-                onClick={() => navigate({ to: "/ask-ira" })}
+                onClick={() => navigate({ to: "/ask-ira", search: foodContext(food.name) })}
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
               >
                 <Sparkles className="size-4" /> Ask Ira about {food.name.toLowerCase()}
               </button>
               <button
-                onClick={() => navigate({ to: "/log-meal" })}
+                onClick={() => navigate({ to: "/log-meal", search: { food: food.id } })}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
               >
                 Log a meal with this
