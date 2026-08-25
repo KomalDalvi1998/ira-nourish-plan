@@ -71,6 +71,9 @@ interface AppState {
 
 const AppContext = createContext<AppState | null>(null);
 
+/** Seeded browsing history so the demo profile looks lived-in. */
+const seedRecentFoods = ["banana", "ragi", "peanut-powder"];
+
 /** Re-derives the display age label whenever the profile changes. */
 function withAgeLabel(baby: BabyProfile): BabyProfile {
   return { ...baby, ageLabel: shortAge(baby.birthDate) };
