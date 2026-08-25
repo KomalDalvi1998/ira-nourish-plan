@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Baby, Heart, History, SendHorizonal, ShieldCheck, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,6 +10,7 @@ import { askIra } from "@/lib/ai/ira";
 import { chatHistory, quickQuestions, starterChat } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/types";
+import type { AskIraSearch, AskIraTopic } from "@/lib/ask-ira-context";
 import iraMascot from "@/assets/brand/ira-mascot.png";
 
 export const Route = createFileRoute("/ask-ira")({
@@ -27,8 +28,24 @@ export const Route = createFileRoute("/ask-ira")({
       },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): AskIraSearch => ({
+    ...(typeof search["topic"] === "string" ? { topic: search["topic"] as AskIraTopic } : {}),
+    ...(typeof search["subject"] === "string" ? { subject: search["subject"] } : {}),
+    ...(typeof search["ask"] === "string" ? { ask: search["ask"] } : {}),
+    ...(typeof search["chips"] === "string" ? { chips: search["chips"] } : {}),
+  }),
   component: AskIraPage,
 });
+
+const topicLabel: Record<AskIraTopic, string> = {
+  meal: "Talking about the meal",
+  plan: "Talking about the plan",
+  food: "Talking about the food",
+  pantry: "Talking about your pantry",
+  article: "Talking about the article",
+  log: "Talking about a logged meal",
+  general: "Talking with Ira",
+};
 
 function nowTime() {
   return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -37,8 +54,10 @@ function nowTime() {
 function AskIraPage() {
   const openSidebar = useOpenSidebar();
   const { baby, pantry, mealLogs } = useApp();
+  const { topic, subject, ask, chips } = Route.useSearch();
 
-  const [messages, setMessages] = useState<ChatMessage[]>(starterChat);
+  const contextChips = chips ? chips.split("|").filter(Boolean) : [];
+  const [messages, setMessages] = useState<ChatMessage[]>(subject ? [] : starterChat);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const [followUps, setFollowUps] = useState<string[]>([]);
@@ -52,6 +71,16 @@ function AskIraPage() {
   useEffect(() => {
     inputRef.current?.focus();
   }, [typing]);
+
+  // Contextual entry points (meal, plan, food, pantry, article) can carry a
+  // question. It is sent once, as soon as the conversation opens.
+  const sentPrefill = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ask || sentPrefill.current === ask) return;
+    sentPrefill.current = ask;
+    void send(ask);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask]);
 
   const send = async (raw: string) => {
     const question = raw.trim();
@@ -169,7 +198,7 @@ function AskIraPage() {
           {/* Quick questions + input */}
           <div className="border-t border-border px-5 py-4">
             <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
-              {(followUps.length ? followUps : quickQuestions).map((q) => (
+              {(followUps.length ? followUps : contextChips.length ? contextChips : quickQuestions).map((q) => (
                 <button
                   key={q}
                   onClick={() => send(q)}
