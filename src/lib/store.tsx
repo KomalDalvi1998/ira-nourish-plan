@@ -53,14 +53,20 @@ interface AppState {
   completeOnboarding: (draft: OnboardingDraft) => void;
   addPantryText: (text: string) => { added: number; unrecognized: string[] };
   removePantryItem: (id: string) => void;
+  updatePantryItem: (id: string, patch: Partial<PantryItem>) => void;
   toggleShoppingItem: (id: string) => void;
   addShoppingItem: (name: string) => void;
   removeShoppingItem: (id: string) => void;
   addMealLog: (log: MealLog) => void;
   toggleReminder: (id: string) => void;
   addReminder: (reminder: Omit<Reminder, "id">) => void;
+  updateReminder: (id: string, patch: Partial<Reminder>) => void;
+  removeReminder: (id: string) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  /** Most-recently viewed food ids, newest first (browsing history). */
+  recentFoodIds: string[];
+  viewFood: (id: string) => void;
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -82,6 +88,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ...repeatReminders,
   ]);
   const [notifications, setNotifications] = useState<IraNotification[]>(seedNotifications);
+  const [recentFoodIds, setRecentFoodIds] = useState<string[]>(seedRecentFoods);
 
   const updateBaby = useCallback((patch: Partial<BabyProfile>) => {
     setBaby((prev) => withAgeLabel({ ...prev, ...patch }));
@@ -135,6 +142,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPantry((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
+  const updatePantryItem = useCallback((id: string, patch: Partial<PantryItem>) => {
+    setPantry((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }, []);
+
   const toggleShoppingItem = useCallback((id: string) => {
     setShoppingList((prev) => prev.map((s) => (s.id === id ? { ...s, checked: !s.checked } : s)));
   }, []);
@@ -173,6 +184,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setReminders((prev) => [...prev, { ...reminder, id: `r-${Date.now()}` }]);
   }, []);
 
+  const updateReminder = useCallback((id: string, patch: Partial<Reminder>) => {
+    setReminders((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  }, []);
+
+  const removeReminder = useCallback((id: string) => {
+    setReminders((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  // Browsing history — the Food Library's "Recently viewed" rail reads this.
+  const viewFood = useCallback((id: string) => {
+    setRecentFoodIds((prev) => (prev[0] === id ? prev : [id, ...prev.filter((f) => f !== id)].slice(0, 8)));
+  }, []);
+
   const markNotificationRead = useCallback((id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   }, []);
@@ -197,14 +221,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
       addPantryText,
       removePantryItem,
+      updatePantryItem,
       toggleShoppingItem,
       addShoppingItem,
       removeShoppingItem,
       addMealLog,
       toggleReminder,
       addReminder,
+      updateReminder,
+      removeReminder,
       markNotificationRead,
       markAllNotificationsRead,
+      recentFoodIds,
+      viewFood,
     }),
     [
       baby,
@@ -219,14 +248,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
       addPantryText,
       removePantryItem,
+      updatePantryItem,
       toggleShoppingItem,
       addShoppingItem,
       removeShoppingItem,
       addMealLog,
       toggleReminder,
       addReminder,
+      updateReminder,
+      removeReminder,
       markNotificationRead,
       markAllNotificationsRead,
+      recentFoodIds,
+      viewFood,
     ]
   );
 
