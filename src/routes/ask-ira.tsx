@@ -128,11 +128,38 @@ function AskIraPage() {
                 <span className="size-1.5 rounded-full bg-primary" /> Here and remembering everything
               </p>
             </div>
+            {subject ? (
+              <Link
+                to="/ask-ira"
+                search={{}}
+                className="ml-auto shrink-0 rounded-full bg-muted px-2.5 py-1 text-[10px] font-semibold text-muted-foreground transition hover:text-foreground"
+              >
+                Clear context
+              </Link>
+            ) : null}
           </div>
+
+          {/* Context banner from the screen the parent came from */}
+          {subject ? (
+            <div className="flex items-center gap-2 border-b border-border bg-primary-soft/50 px-5 py-2.5">
+              <Sparkles className="size-3.5 shrink-0 text-sage-foreground" />
+              <p className="text-[11px] font-semibold text-sage-foreground">
+                {topicLabel[topic ?? "general"]}:{" "}
+                <span className="font-extrabold">{subject}</span>
+              </p>
+            </div>
+          ) : null}
 
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            {!messages.length && !typing ? (
+              <div className="rounded-2xl bg-primary-soft/60 px-4 py-3 text-[13px] leading-relaxed text-foreground">
+                I've got <strong>{subject}</strong> in front of me, along with {baby.name}'s stage,
+                favourites and your pantry. What would you like to know?
+              </div>
+            ) : null}
             {messages.map((m) => (
+
               <div
                 key={m.id}
                 className={cn("flex gap-2.5", m.role === "user" && "flex-row-reverse")}
