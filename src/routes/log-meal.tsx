@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card, PrimaryButton, SectionTitle } from "@/components/kit";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
-import { todaysPlan, tomorrowsPlan } from "@/lib/demo-data";
+import { foods, todaysPlan, tomorrowsPlan } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 import type { MealAmount, MealReaction } from "@/lib/types";
 
@@ -24,6 +24,10 @@ export const Route = createFileRoute("/log-meal")({
         content: "Record how the meal went — Ira learns from every spoonful and adapts tomorrow's plan.",
       },
     ],
+  }),
+  validateSearch: (search: Record<string, unknown>): { food?: string; meal?: string } => ({
+    ...(typeof search["food"] === "string" ? { food: search["food"] } : {}),
+    ...(typeof search["meal"] === "string" ? { meal: search["meal"] } : {}),
   }),
   component: LogMealPage,
 });
@@ -48,13 +52,28 @@ function LogMealPage() {
   const openSidebar = useOpenSidebar();
   const navigate = useNavigate();
   const { baby, mealLogs, addMealLog } = useApp();
+  const { food: foodId, meal: mealParam } = Route.useSearch();
 
   const mealOptions = useMemo(
     () => [...todaysPlan.meals, ...tomorrowsPlan.meals],
     []
   );
 
-  const [mealId, setMealId] = useState(mealOptions[0]?.id ?? "");
+  /** Coming from a food or meal page, the right entry is pre-selected. */
+  const prefillFood = foodId ? foods.find((f) => f.id === foodId) : undefined;
+  const prefillMeal = useMemo(() => {
+    if (mealParam) return mealOptions.find((m) => m.id === mealParam);
+    if (!prefillFood) return undefined;
+    const needle = prefillFood.name.toLowerCase();
+    return mealOptions.find(
+      (m) =>
+        m.name.toLowerCase().includes(needle) ||
+        m.ingredients.some((i) => i.name.toLowerCase().includes(needle))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mealParam, foodId]);
+
+  const [mealId, setMealId] = useState(prefillMeal?.id ?? mealOptions[0]?.id ?? "");
   const [amount, setAmount] = useState<MealAmount>("Most of it");
   const [reaction, setReaction] = useState<MealReaction>("loved");
   const [feelings, setFeelings] = useState<string[]>([]);
