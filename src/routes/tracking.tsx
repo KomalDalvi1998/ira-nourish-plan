@@ -546,13 +546,17 @@ function TrackingPage() {
               sub="Different foods offered each day"
             />
             <div className="flex items-end justify-between gap-2">
-              {trackingStats.weeklyVariety.map((d, i) => (
+              {stats.weeklyVariety.map((d, i) => (
                 <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
                   <span className="text-[10px] font-bold text-muted-foreground">{d.foods}</span>
                   <div
                     className={cn(
                       "w-full max-w-12 rounded-t-lg",
-                      i === trackingStats.weeklyVariety.length - 2 ? "bg-primary" : "bg-sage"
+                      i === stats.weeklyVariety.length - 1 && stats.sessionCount > 0
+                        ? "bg-primary"
+                        : i === stats.weeklyVariety.length - 2
+                          ? "bg-primary"
+                          : "bg-sage"
                     )}
                     style={{ height: `${d.foods * 16 + 12}px` }}
                   />
