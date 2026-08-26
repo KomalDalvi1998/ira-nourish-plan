@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
+  ArrowLeft,
   Check,
+  ChevronRight,
   Heart,
   LineChart,
   Route as RouteIcon,
@@ -12,12 +14,22 @@ import {
 } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
-import { Card, Disclaimer, ProgressBar, SectionTitle } from "@/components/kit";
+import { Card, Chip, Disclaimer, ProgressBar, SectionTitle } from "@/components/kit";
 import { StatCard } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
 import { acceptanceByMeal, feedingAtAGlance, foodJourney, trackingStats } from "@/lib/demo-data";
 import { buildObservations } from "@/lib/ai/personalization";
+import {
+  exploringRecords,
+  foodRecords,
+  lovedRecords,
+  mealSlot,
+  reactionLabel,
+  varietyBreakdown,
+  type FoodRecord,
+} from "@/lib/tracking-details";
+import type { MealLog } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/tracking")({
@@ -38,12 +50,290 @@ export const Route = createFileRoute("/tracking")({
   component: TrackingPage,
 });
 
+type DetailView = "meals" | "introduced" | "loved" | "exploring" | "variety";
+
+const detailTitles: Record<DetailView, { title: string; sub: string }> = {
+  meals: { title: "Meal History", sub: "Every meal you've logged, newest first" },
+  introduced: { title: "Foods Introduced", sub: "Everything that has met a spoon so far" },
+  loved: { title: "Loved Foods", sub: "The ones that reliably land" },
+  exploring: { title: "Foods Still Exploring", sub: "Not a favourite yet — we'll try again gently" },
+  variety: { title: "Variety Breakdown", sub: "What the variety indicator is made of" },
+};
+
+function BackToTracking({ onBack }: { onBack: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-[11px] font-bold text-muted-foreground transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <ArrowLeft className="size-3" /> Back to Tracking
+    </button>
+  );
+}
+
+function FoodRow({ record, extra }: { record: FoodRecord; extra?: React.ReactNode }) {
+  return (
+    <Link
+      to="/food/$foodId"
+      params={{ foodId: record.food.id }}
+      className="flex items-center gap-3 rounded-xl border border-border bg-background p-3 transition hover:-translate-y-0.5 hover:shadow-soft"
+    >
+      <img
+        src={record.food.image}
+        alt={record.food.name}
+        loading="lazy"
+        className="size-12 shrink-0 rounded-lg object-cover"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-bold text-foreground">{record.food.name}</span>
+        <span className="block text-[10px] text-muted-foreground">
+          First offered {record.introducedOn} · offered {record.tries}{" "}
+          {record.tries === 1 ? "time" : "times"}
+        </span>
+        {extra}
+        <span className="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground/90">
+          {record.note}
+        </span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}
+
+function MealLogDetail({ log, onBack }: { log: MealLog; onBack: () => void }) {
+  return (
+    <Card>
+      <button
+        type="button"
+        onClick={onBack}
+        className="mb-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground transition hover:text-foreground"
+      >
+        <ArrowLeft className="size-3" /> Back to Meal History
+      </button>
+      <div className="flex gap-4">
+        <img src={log.image} alt={log.mealName} className="size-24 rounded-xl object-cover" />
+        <div className="min-w-0">
+          <h2 className="text-base font-extrabold text-foreground">{log.mealName}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {log.dateLabel} · {log.timeLabel} · {mealSlot(log.timeLabel)}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Chip tone="sage">{log.amount}</Chip>
+            <Chip tone={log.reaction === "loved" ? "blush" : log.reaction === "okay" ? "honey" : "lavender"}>
+              {reactionLabel[log.reaction] ?? log.reaction}
+            </Chip>
+          </div>
+        </div>
+      </div>
+      <div className="mt-4 space-y-3">
+        <div>
+          <p className="text-[11px] font-bold text-foreground">Observations</p>
+          <p className="text-xs text-muted-foreground">
+            {log.feelings.length ? log.feelings.join(", ") : "Nothing noted"}
+          </p>
+        </div>
+        {log.physicalReactions?.length ? (
+          <div>
+            <p className="text-[11px] font-bold text-foreground">Physical reactions</p>
+            <p className="text-xs text-muted-foreground">{log.physicalReactions.join(", ")}</p>
+          </div>
+        ) : null}
+        {log.notes ? (
+          <div>
+            <p className="text-[11px] font-bold text-foreground">Your notes</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{log.notes}</p>
+          </div>
+        ) : null}
+      </div>
+      <Disclaimer className="mt-4" />
+    </Card>
+  );
+}
+
+function DetailPanel({
+  view,
+  onBack,
+  openSidebar,
+}: {
+  view: DetailView;
+  onBack: () => void;
+  openSidebar: () => void;
+}) {
+  const { mealLogs } = useApp();
+  const [openLog, setOpenLog] = useState<MealLog | null>(null);
+  const meta = detailTitles[view];
+  const variety = varietyBreakdown(trackingStats.weeklyVariety);
+
+  return (
+    <div>
+      <PageHeader title={meta.title} subtitle={meta.sub} onOpenMenu={openSidebar} />
+      <BackToTracking onBack={onBack} />
+
+      {view === "meals" ? (
+        openLog ? (
+          <MealLogDetail log={openLog} onBack={() => setOpenLog(null)} />
+        ) : (
+          <Card>
+            <SectionTitle
+              icon={UtensilsCrossed}
+              title="Logged meals"
+              sub={`${mealLogs.length} recent records · ${trackingStats.mealsLogged} logged in total`}
+            />
+            <div className="space-y-2.5">
+              {mealLogs.map((log) => (
+                <button
+                  key={log.id}
+                  type="button"
+                  onClick={() => setOpenLog(log)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3 text-left transition hover:-translate-y-0.5 hover:shadow-soft"
+                >
+                  <img src={log.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold text-foreground">{log.mealName}</span>
+                    <span className="block text-[10px] text-muted-foreground">
+                      {log.dateLabel} · {log.timeLabel} · {mealSlot(log.timeLabel)}
+                    </span>
+                    <span className="block text-[10px] text-muted-foreground">
+                      Ate {log.amount.toLowerCase()} · {reactionLabel[log.reaction] ?? log.reaction}
+                      {log.feelings.length ? ` · ${log.feelings.join(", ")}` : ""}
+                    </span>
+                    {log.notes ? (
+                      <span className="mt-0.5 block text-[10px] italic text-muted-foreground/90">
+                        “{log.notes}”
+                      </span>
+                    ) : null}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              ))}
+            </div>
+          </Card>
+        )
+      ) : null}
+
+      {view === "introduced" || view === "loved" || view === "exploring" ? (
+        <Card>
+          <SectionTitle
+            icon={view === "loved" ? Heart : view === "exploring" ? Sparkles : Salad}
+            title={
+              view === "loved"
+                ? "Foods marked “Loved it”"
+                : view === "exploring"
+                  ? "Still warming up to these"
+                  : "Foods offered so far"
+            }
+            sub={
+              view === "exploring"
+                ? "Paused, not abandoned — most babies accept a food within 8–10 calm exposures."
+                : "Tap any food to open its full details"
+            }
+          />
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {(view === "loved"
+              ? lovedRecords(mealLogs)
+              : view === "exploring"
+                ? exploringRecords(mealLogs)
+                : foodRecords(mealLogs)
+            ).map((r) => (
+              <FoodRow
+                key={r.food.id}
+                record={r}
+                extra={
+                  <span className="mt-0.5 block text-[10px] font-semibold text-sage-foreground">
+                    {view === "loved"
+                      ? `Loved on ${Math.max(1, Math.round(r.tries * 0.8))} of ${r.tries} offers`
+                      : view === "exploring"
+                        ? `Latest: ${r.latestLog ? `${r.latestLog.dateLabel} — not a favourite yet` : "Not a favourite yet"}`
+                        : `Latest response: ${r.latestLog ? (reactionLabel[r.latestLog.reaction] ?? r.latestLog.reaction) : (reactionLabel[r.verdict] ?? "Newly introduced")}`}
+                  </span>
+                }
+              />
+            ))}
+          </div>
+          <Disclaimer className="mt-4" />
+        </Card>
+      ) : null}
+
+      {view === "variety" ? (
+        <div className="space-y-5">
+          <Card>
+            <SectionTitle
+              icon={Sparkles}
+              title={`Variety score · ${trackingStats.varietyScore}%`}
+              sub="This is a simple feeding-variety indicator based on the foods logged in this period."
+            />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              It simply compares how many different foods were offered this week against a gentle
+              aim of about six different foods a day. A lower number isn't a problem — it just
+              means the week leaned on a few reliable favourites.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: "Foods offered", value: variety.offered, sub: "across the week" },
+                { label: "Different foods", value: variety.distinct, sub: "unique this period" },
+                { label: "Repeat servings", value: variety.repeated, sub: "familiar favourites" },
+                { label: "Newly introduced", value: foodJourney.week.newFoods.length, sub: "this week" },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl bg-muted p-3.5">
+                  <p className="text-lg font-extrabold text-foreground">{s.value}</p>
+                  <p className="text-[11px] font-bold text-foreground">{s.label}</p>
+                  <p className="text-[10px] text-muted-foreground">{s.sub}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card>
+            <SectionTitle icon={LineChart} title="Day by day" sub="Different foods offered each day" />
+            <div className="flex items-end justify-between gap-2">
+              {trackingStats.weeklyVariety.map((d) => (
+                <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
+                  <span className="text-[10px] font-bold text-muted-foreground">{d.foods}</span>
+                  <div
+                    className={cn(
+                      "w-full max-w-12 rounded-t-lg",
+                      d.foods >= 5 ? "bg-primary" : "bg-sage"
+                    )}
+                    style={{ height: `${d.foods * 16 + 12}px` }}
+                  />
+                  <span className="text-[10px] font-semibold text-muted-foreground">{d.day}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              Busiest day: {variety.peak.day} with {variety.peak.foods} foods. Quietest:{" "}
+              {variety.quietest.day} with {variety.quietest.foods}.
+            </p>
+          </Card>
+
+          <Card>
+            <SectionTitle title="How this demo score was worked out" />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {variety.offered} food servings were logged this week against a gentle aim of{" "}
+              {variety.target} ({trackingStats.weeklyVariety.length} days × 6 foods), which lands at{" "}
+              {trackingStats.varietyScore}%. It is an everyday feeding indicator, not a nutritional
+              or medical assessment.
+            </p>
+            <Disclaimer className="mt-4" />
+          </Card>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function TrackingPage() {
   const openSidebar = useOpenSidebar();
   const { baby, mealLogs } = useApp();
   const observations = buildObservations(mealLogs);
   const [period, setPeriod] = useState<"week" | "month" | "all">("week");
+  const [detail, setDetail] = useState<DetailView | null>(null);
   const journey = foodJourney[period];
+
+  if (detail) {
+    return <DetailPanel view={detail} onBack={() => setDetail(null)} openSidebar={openSidebar} />;
+  }
 
   return (
     <div>
@@ -55,12 +345,44 @@ function TrackingPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        <StatCard icon={UtensilsCrossed} tone="sage" value={trackingStats.mealsLogged} label="Meals logged" />
-        <StatCard icon={Salad} tone="honey" value={trackingStats.foodsIntroduced} label="Foods introduced" />
-        <StatCard icon={Heart} tone="blush" value={trackingStats.foodsLoved} label="Foods loved" />
-        <StatCard icon={ThumbsDown} tone="lavender" value={trackingStats.foodsDisliked} label="Refused (for now)" />
-        <StatCard icon={Sparkles} tone="sky" value={`${trackingStats.varietyScore}%`} label="Variety score" />
+        <StatCard
+          icon={UtensilsCrossed}
+          tone="sage"
+          value={trackingStats.mealsLogged}
+          label="Meals logged"
+          onClick={() => setDetail("meals")}
+        />
+        <StatCard
+          icon={Salad}
+          tone="honey"
+          value={trackingStats.foodsIntroduced}
+          label="Foods introduced"
+          onClick={() => setDetail("introduced")}
+        />
+        <StatCard
+          icon={Heart}
+          tone="blush"
+          value={trackingStats.foodsLoved}
+          label="Foods loved"
+          onClick={() => setDetail("loved")}
+        />
+        <StatCard
+          icon={ThumbsDown}
+          tone="lavender"
+          value={trackingStats.foodsDisliked}
+          label="Refused (for now)"
+          actionLabel="Still exploring"
+          onClick={() => setDetail("exploring")}
+        />
+        <StatCard
+          icon={Sparkles}
+          tone="sky"
+          value={`${trackingStats.varietyScore}%`}
+          label="Variety score"
+          onClick={() => setDetail("variety")}
+        />
       </div>
+
 
       {/* Feeding at a glance */}
       <Card className="mt-5">
