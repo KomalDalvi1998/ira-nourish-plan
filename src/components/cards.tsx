@@ -245,24 +245,46 @@ export function StatCard({
   value,
   label,
   note,
+  onClick,
+  actionLabel = "View details",
 }: {
   icon: ComponentType<{ className?: string }>;
   tone: "sage" | "honey" | "lavender" | "blush" | "sky" | "rose" | "cream";
   value: string | number;
   label: string;
   note?: string;
+  onClick?: () => void;
+  actionLabel?: string;
 }) {
-  return (
-    <Card className="flex items-center gap-3 p-4">
+  const body = (
+    <>
       <IconBadge tone={tone} icon={Icon} />
-      <div className="min-w-0">
+      <div className="min-w-0 text-left">
         <p className="text-lg font-extrabold leading-tight text-foreground">{value}</p>
         <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
         {note ? <p className="text-[10px] text-muted-foreground/80">{note}</p> : null}
+        {onClick ? (
+          <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-primary">
+            {actionLabel} <ArrowRight className="size-2.5 transition group-hover:translate-x-0.5" />
+          </p>
+        ) : null}
       </div>
-    </Card>
+    </>
+  );
+
+  if (!onClick) {
+    return <Card className="flex items-center gap-3 p-4">{body}</Card>;
+  }
+
+  return (
+    <button type="button" onClick={onClick} className="group text-left">
+      <Card className="flex h-full cursor-pointer items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lift group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary">
+        {body}
+      </Card>
+    </button>
   );
 }
+
 
 /* ----------------------------- Ira note (inline) --------------------------- */
 
