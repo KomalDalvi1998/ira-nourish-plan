@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -8,9 +8,11 @@ import {
   LineChart,
   Route as RouteIcon,
   Salad,
+  Plus,
   Sparkles,
   ThumbsDown,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
@@ -18,9 +20,11 @@ import { Card, Chip, Disclaimer, ProgressBar, SectionTitle } from "@/components/
 import { StatCard } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
-import { acceptanceByMeal, feedingAtAGlance, foodJourney, trackingStats } from "@/lib/demo-data";
+import { acceptanceByMeal, foodJourney, trackingStats } from "@/lib/demo-data";
 import { buildObservations } from "@/lib/ai/personalization";
 import {
+  derivedGlance,
+  derivedStats,
   exploringRecords,
   foodRecords,
   lovedRecords,
@@ -47,6 +51,8 @@ export const Route = createFileRoute("/tracking")({
       },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { logged?: string } =>
+    typeof search["logged"] === "string" ? { logged: search["logged"] } : {},
   component: TrackingPage,
 });
 
@@ -155,15 +161,18 @@ function DetailPanel({
   view,
   onBack,
   openSidebar,
+  initialLog,
 }: {
   view: DetailView;
   onBack: () => void;
   openSidebar: () => void;
+  initialLog?: MealLog | null;
 }) {
   const { mealLogs } = useApp();
-  const [openLog, setOpenLog] = useState<MealLog | null>(null);
+  const [openLog, setOpenLog] = useState<MealLog | null>(initialLog ?? null);
   const meta = detailTitles[view];
-  const variety = varietyBreakdown(trackingStats.weeklyVariety);
+  const stats = derivedStats(mealLogs);
+  const variety = varietyBreakdown(stats.weeklyVariety);
 
   return (
     <div>
@@ -178,7 +187,7 @@ function DetailPanel({
             <SectionTitle
               icon={UtensilsCrossed}
               title="Logged meals"
-              sub={`${mealLogs.length} recent records · ${trackingStats.mealsLogged} logged in total`}
+              sub={`${mealLogs.length} recent records · ${stats.mealsLogged} logged in total`}
             />
             <div className="space-y-2.5">
               {mealLogs.map((log) => (
@@ -260,7 +269,7 @@ function DetailPanel({
           <Card>
             <SectionTitle
               icon={Sparkles}
-              title={`Variety score · ${trackingStats.varietyScore}%`}
+              title={`Variety score · ${stats.varietyScore}%`}
               sub="This is a simple feeding-variety indicator based on the foods logged in this period."
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -287,7 +296,7 @@ function DetailPanel({
           <Card>
             <SectionTitle icon={LineChart} title="Day by day" sub="Different foods offered each day" />
             <div className="flex items-end justify-between gap-2">
-              {trackingStats.weeklyVariety.map((d) => (
+              {stats.weeklyVariety.map((d) => (
                 <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
                   <span className="text-[10px] font-bold text-muted-foreground">{d.foods}</span>
                   <div
@@ -311,8 +320,8 @@ function DetailPanel({
             <SectionTitle title="How this demo score was worked out" />
             <p className="text-xs leading-relaxed text-muted-foreground">
               {variety.offered} food servings were logged this week against a gentle aim of{" "}
-              {variety.target} ({trackingStats.weeklyVariety.length} days × 6 foods), which lands at{" "}
-              {trackingStats.varietyScore}%. It is an everyday feeding indicator, not a nutritional
+              {variety.target} ({stats.weeklyVariety.length} days × 6 foods), which lands at{" "}
+              {stats.varietyScore}%. It is an everyday feeding indicator, not a nutritional
               or medical assessment.
             </p>
             <Disclaimer className="mt-4" />
