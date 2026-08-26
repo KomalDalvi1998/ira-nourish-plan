@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ClipboardList, ImagePlus, PartyPopper, X } from "lucide-react";
+import { Check, ClipboardList, ImagePlus, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
@@ -80,7 +80,6 @@ function LogMealPage() {
   const [physical, setPhysical] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const selected = mealOptions.find((m) => m.id === mealId);
