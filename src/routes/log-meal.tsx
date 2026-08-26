@@ -109,8 +109,9 @@ function LogMealPage() {
 
   const save = () => {
     if (!selected) return;
+    const id = `log-${Date.now()}`;
     addMealLog({
-      id: `log-${Date.now()}`,
+      id,
       mealName: selected.name,
       image: selected.image,
       dateLabel: "Today",
@@ -121,83 +122,12 @@ function LogMealPage() {
       ...(physical.length && !physical.includes("None") ? { physicalReactions: physical } : {}),
       ...(notes.trim() ? { notes: notes.trim() } : {}),
     });
-    setSaved(true);
+    // Tracking recalculates from the log collection — we just point at the
+    // record that was created so it can be confirmed and highlighted there.
+    navigate({ to: "/tracking", search: { logged: id } });
   };
 
-  if (saved && selected) {
-    return (
-      <div>
-        <PageHeader title="Log Meal" subtitle="Saved — thank you" onOpenMenu={openSidebar} />
-        <Card className="flex flex-col items-center gap-4 py-12 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-sage text-sage-foreground">
-            <PartyPopper className="size-6" />
-          </span>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">Logged — I've made a note of it</h2>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-              {reaction === "loved"
-                ? `${baby.name} loved the ${selected.name.toLowerCase()} — I'll keep it in rotation and use it to carry new flavours.`
-                : reaction === "okay"
-                  ? `A quiet okay is useful too. I'll offer the ${selected.name.toLowerCase()} again in a slightly different form.`
-                  : `Noted that the ${selected.name.toLowerCase()} didn't land. I'll pause it, and when it's time, reintroduce it hidden inside something ${baby.name} loves.`}
-            </p>
-          </div>
 
-          {/* Summary of what was recorded */}
-          <div className="w-full max-w-md space-y-2 rounded-2xl border border-border bg-background p-4 text-left">
-            <div className="flex items-center gap-3">
-              <img
-                src={selected.image}
-                alt={selected.name}
-                width={768}
-                height={768}
-                className="size-10 rounded-xl object-cover"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-foreground">{selected.name}</p>
-                <p className="text-[11px] text-muted-foreground">Today · {selected.time}</p>
-              </div>
-            </div>
-            {[
-              { label: "Acceptance", value: `${amount} · ${reactions.find((r) => r.id === reaction)?.label}` },
-              { label: "How she seemed", value: feelings.length ? feelings.join(", ") : "Nothing noted" },
-              {
-                label: "Physical signs",
-                value: physical.length && !physical.includes("None") ? physical.join(", ") : "None",
-              },
-              { label: "Your notes", value: notes.trim() || "—" },
-            ].map((row) => (
-              <div key={row.label} className="flex gap-3 border-t border-border pt-2 first:border-0">
-                <span className="w-28 shrink-0 text-[11px] font-bold text-muted-foreground">
-                  {row.label}
-                </span>
-                <span className="min-w-0 flex-1 text-[11px] text-foreground">{row.value}</span>
-              </div>
-            ))}
-            <p className="flex items-center gap-1.5 rounded-xl bg-sage/50 px-3 py-2 text-[11px] font-semibold text-sage-foreground">
-              <Check className="size-3.5 shrink-0" /> Ira has added this to {baby.name}'s history.
-            </p>
-          </div>
-
-          <div className="flex gap-2.5">
-            <PrimaryButton onClick={() => navigate({ to: "/" })}>Back to today</PrimaryButton>
-            <button
-              onClick={() => {
-                setSaved(false);
-                setNotes("");
-                setFeelings([]);
-                setPhysical([]);
-                setPhoto(null);
-              }}
-              className="inline-flex items-center rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
-            >
-              Log another
-            </button>
-          </div>
-        </Card>
-      </div>
-    );
-  }
 
   return (
     <div>
