@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -8,9 +8,11 @@ import {
   LineChart,
   Route as RouteIcon,
   Salad,
+  Plus,
   Sparkles,
   ThumbsDown,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
@@ -18,9 +20,11 @@ import { Card, Chip, Disclaimer, ProgressBar, SectionTitle } from "@/components/
 import { StatCard } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
-import { acceptanceByMeal, feedingAtAGlance, foodJourney, trackingStats } from "@/lib/demo-data";
+import { acceptanceByMeal, foodJourney, trackingStats } from "@/lib/demo-data";
 import { buildObservations } from "@/lib/ai/personalization";
 import {
+  derivedGlance,
+  derivedStats,
   exploringRecords,
   foodRecords,
   lovedRecords,
@@ -47,6 +51,8 @@ export const Route = createFileRoute("/tracking")({
       },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { logged?: string } =>
+    typeof search["logged"] === "string" ? { logged: search["logged"] } : {},
   component: TrackingPage,
 });
 
@@ -155,15 +161,18 @@ function DetailPanel({
   view,
   onBack,
   openSidebar,
+  initialLog,
 }: {
   view: DetailView;
   onBack: () => void;
   openSidebar: () => void;
+  initialLog?: MealLog | null;
 }) {
   const { mealLogs } = useApp();
-  const [openLog, setOpenLog] = useState<MealLog | null>(null);
+  const [openLog, setOpenLog] = useState<MealLog | null>(initialLog ?? null);
   const meta = detailTitles[view];
-  const variety = varietyBreakdown(trackingStats.weeklyVariety);
+  const stats = derivedStats(mealLogs);
+  const variety = varietyBreakdown(stats.weeklyVariety);
 
   return (
     <div>
@@ -178,7 +187,7 @@ function DetailPanel({
             <SectionTitle
               icon={UtensilsCrossed}
               title="Logged meals"
-              sub={`${mealLogs.length} recent records · ${trackingStats.mealsLogged} logged in total`}
+              sub={`${mealLogs.length} recent records · ${stats.mealsLogged} logged in total`}
             />
             <div className="space-y-2.5">
               {mealLogs.map((log) => (
@@ -260,7 +269,7 @@ function DetailPanel({
           <Card>
             <SectionTitle
               icon={Sparkles}
-              title={`Variety score · ${trackingStats.varietyScore}%`}
+              title={`Variety score · ${stats.varietyScore}%`}
               sub="This is a simple feeding-variety indicator based on the foods logged in this period."
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -287,7 +296,7 @@ function DetailPanel({
           <Card>
             <SectionTitle icon={LineChart} title="Day by day" sub="Different foods offered each day" />
             <div className="flex items-end justify-between gap-2">
-              {trackingStats.weeklyVariety.map((d) => (
+              {stats.weeklyVariety.map((d) => (
                 <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
                   <span className="text-[10px] font-bold text-muted-foreground">{d.foods}</span>
                   <div
@@ -311,8 +320,8 @@ function DetailPanel({
             <SectionTitle title="How this demo score was worked out" />
             <p className="text-xs leading-relaxed text-muted-foreground">
               {variety.offered} food servings were logged this week against a gentle aim of{" "}
-              {variety.target} ({trackingStats.weeklyVariety.length} days × 6 foods), which lands at{" "}
-              {trackingStats.varietyScore}%. It is an everyday feeding indicator, not a nutritional
+              {variety.target} ({stats.weeklyVariety.length} days × 6 foods), which lands at{" "}
+              {stats.varietyScore}%. It is an everyday feeding indicator, not a nutritional
               or medical assessment.
             </p>
             <Disclaimer className="mt-4" />
@@ -325,14 +334,48 @@ function DetailPanel({
 
 function TrackingPage() {
   const openSidebar = useOpenSidebar();
+  const navigate = useNavigate();
   const { baby, mealLogs } = useApp();
+  const { logged } = Route.useSearch();
   const observations = buildObservations(mealLogs);
   const [period, setPeriod] = useState<"week" | "month" | "all">("week");
   const [detail, setDetail] = useState<DetailView | null>(null);
+  const [openLog, setOpenLog] = useState<MealLog | null>(null);
+  const [bannerFor, setBannerFor] = useState<string | undefined>(logged);
   const journey = foodJourney[period];
 
+  // All numbers below are recalculated from the meal-log collection.
+  const stats = derivedStats(mealLogs);
+  const glance = derivedGlance(mealLogs);
+  const justLogged = useMemo(
+    () => (logged ? mealLogs.find((l) => l.id === logged) : undefined),
+    [logged, mealLogs]
+  );
+
+  useEffect(() => setBannerFor(logged), [logged]);
+
+  const dismissBanner = () => {
+    setBannerFor(undefined);
+    navigate({ to: "/tracking", search: {}, replace: true });
+  };
+
+  const showLog = (log: MealLog) => {
+    setOpenLog(log);
+    setDetail("meals");
+  };
+
   if (detail) {
-    return <DetailPanel view={detail} onBack={() => setDetail(null)} openSidebar={openSidebar} />;
+    return (
+      <DetailPanel
+        view={detail}
+        onBack={() => {
+          setDetail(null);
+          setOpenLog(null);
+        }}
+        openSidebar={openSidebar}
+        initialLog={openLog}
+      />
+    );
   }
 
   return (
@@ -343,33 +386,76 @@ function TrackingPage() {
         onOpenMenu={openSidebar}
       />
 
+      {/* Save confirmation — temporary and dismissible */}
+      {bannerFor && justLogged ? (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-primary/40 bg-sage/60 p-4">
+          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Check className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-extrabold text-sage-foreground">
+              Meal logged &amp; tracking updated
+            </p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-sage-foreground/90">
+              {justLogged.mealName} was added to {baby.name}'s feeding history.
+            </p>
+            <p className="mt-1 text-[11px] font-bold text-sage-foreground">
+              {justLogged.amount} · {reactionLabel[justLogged.reaction] ?? justLogged.reaction}
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => showLog(justLogged)}
+                className="rounded-full bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground transition hover:opacity-90"
+              >
+                View details
+              </button>
+              <Link
+                to="/log-meal"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-bold text-foreground transition hover:bg-muted"
+              >
+                <Plus className="size-3" /> Log another
+              </Link>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={dismissBanner}
+            aria-label="Dismiss"
+            className="rounded-full p-1 text-sage-foreground/70 transition hover:text-sage-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
+
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatCard
           icon={UtensilsCrossed}
           tone="sage"
-          value={trackingStats.mealsLogged}
+          value={stats.mealsLogged}
           label="Meals logged"
           onClick={() => setDetail("meals")}
         />
         <StatCard
           icon={Salad}
           tone="honey"
-          value={trackingStats.foodsIntroduced}
+          value={stats.foodsIntroduced}
           label="Foods introduced"
           onClick={() => setDetail("introduced")}
         />
         <StatCard
           icon={Heart}
           tone="blush"
-          value={trackingStats.foodsLoved}
+          value={stats.foodsLoved}
           label="Foods loved"
           onClick={() => setDetail("loved")}
         />
         <StatCard
           icon={ThumbsDown}
           tone="lavender"
-          value={trackingStats.foodsDisliked}
+          value={stats.foodsDisliked}
           label="Refused (for now)"
           actionLabel="Still exploring"
           onClick={() => setDetail("exploring")}
@@ -377,7 +463,7 @@ function TrackingPage() {
         <StatCard
           icon={Sparkles}
           tone="sky"
-          value={`${trackingStats.varietyScore}%`}
+          value={`${stats.varietyScore}%`}
           label="Variety score"
           onClick={() => setDetail("variety")}
         />
@@ -388,7 +474,7 @@ function TrackingPage() {
       <Card className="mt-5">
         <SectionTitle title="Feeding at a glance" sub="The week in four numbers" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {feedingAtAGlance.map((g) => (
+          {glance.map((g) => (
             <div key={g.label} className="rounded-xl bg-muted p-3.5">
               <p className="text-lg font-extrabold text-foreground">{g.value}</p>
               <p className="text-[11px] font-bold text-foreground">{g.label}</p>
@@ -397,6 +483,58 @@ function TrackingPage() {
           ))}
         </div>
       </Card>
+
+      {/* Recent meal logs */}
+      <Card className="mt-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <SectionTitle
+            icon={UtensilsCrossed}
+            title="Recent meal logs"
+            sub="Newest first — tap any log for the full record"
+            className="mb-0"
+          />
+          <Link
+            to="/log-meal"
+            className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground transition hover:opacity-90"
+          >
+            <Plus className="size-3" /> Log another
+          </Link>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {mealLogs.slice(0, 6).map((log) => (
+            <button
+              key={log.id}
+              type="button"
+              onClick={() => showLog(log)}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-soft",
+                log.id === logged ? "border-primary bg-sage/50" : "border-border bg-background"
+              )}
+            >
+              <img src={log.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5">
+                  <span className="truncate text-xs font-bold text-foreground">{log.mealName}</span>
+                  {log.id === logged ? (
+                    <span className="shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">
+                      Just added
+                    </span>
+                  ) : null}
+                </span>
+                <span className="block text-[10px] text-muted-foreground">
+                  {log.dateLabel} · {log.timeLabel} · {mealSlot(log.timeLabel)}
+                </span>
+                <span className="block text-[10px] text-muted-foreground">
+                  Ate {log.amount.toLowerCase()} · {reactionLabel[log.reaction] ?? log.reaction}
+                  {log.feelings.length ? ` · ${log.feelings.join(", ")}` : ""}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+          ))}
+        </div>
+      </Card>
+
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
@@ -408,13 +546,17 @@ function TrackingPage() {
               sub="Different foods offered each day"
             />
             <div className="flex items-end justify-between gap-2">
-              {trackingStats.weeklyVariety.map((d, i) => (
+              {stats.weeklyVariety.map((d, i) => (
                 <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
                   <span className="text-[10px] font-bold text-muted-foreground">{d.foods}</span>
                   <div
                     className={cn(
                       "w-full max-w-12 rounded-t-lg",
-                      i === trackingStats.weeklyVariety.length - 2 ? "bg-primary" : "bg-sage"
+                      i === stats.weeklyVariety.length - 1 && stats.sessionCount > 0
+                        ? "bg-primary"
+                        : i === stats.weeklyVariety.length - 2
+                          ? "bg-primary"
+                          : "bg-sage"
                     )}
                     style={{ height: `${d.foods * 16 + 12}px` }}
                   />
