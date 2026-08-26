@@ -12,8 +12,8 @@ import type { Food, MealLog } from "./types";
 export function mealSlot(timeLabel: string): string {
   const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(timeLabel.trim());
   if (!m) return "Meal";
-  let hour = Number(m[1]) % 12;
-  if (m[3].toUpperCase() === "PM") hour += 12;
+  let hour = Number(m[1] ?? 0) % 12;
+  if ((m[3] ?? "").toUpperCase() === "PM") hour += 12;
   if (hour < 11) return "Breakfast";
   if (hour < 15) return "Lunch";
   if (hour < 18) return "Snack";
@@ -33,7 +33,7 @@ export interface FoodRecord {
   verdict: "loved" | "okay" | "disliked" | "new";
   note: string;
   /** Most recent logged response for this food, if a log mentions it. */
-  latestLog?: MealLog;
+  latestLog?: MealLog | undefined;
 }
 
 function matchesLog(food: Food, log: MealLog) {
@@ -72,7 +72,7 @@ export function varietyBreakdown(weekly: { day: string; foods: number }[]) {
     target,
     distinct,
     repeated,
-    peak: weekly.reduce((a, b) => (b.foods > a.foods ? b : a), weekly[0]),
-    quietest: weekly.reduce((a, b) => (b.foods < a.foods ? b : a), weekly[0]),
+    peak: [...weekly].sort((a, b) => b.foods - a.foods)[0] ?? { day: "—", foods: 0 },
+    quietest: [...weekly].sort((a, b) => a.foods - b.foods)[0] ?? { day: "—", foods: 0 },
   };
 }

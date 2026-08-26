@@ -226,7 +226,7 @@ function DetailPanel({
             sub={
               view === "exploring"
                 ? "Paused, not abandoned — most babies accept a food within 8–10 calm exposures."
-                : undefined
+                : "Tap any food to open its full details"
             }
           />
           <div className="grid gap-2.5 sm:grid-cols-2">
