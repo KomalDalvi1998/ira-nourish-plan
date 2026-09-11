@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -6,6 +7,7 @@ import {
   ClipboardList,
   MessageCircleHeart,
   ShoppingBasket,
+  Utensils,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
@@ -13,8 +15,11 @@ import { Card, SectionTitle } from "@/components/kit";
 import { InsightCard, MealCard, ReminderRow, TipCard } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
-import { dailyTip, homeInsight, todaysPlan, trackingStats } from "@/lib/demo-data";
+import { loadTodaysPlan } from "@/lib/meal-plans";
+import { dailyTip, homeInsight, trackingStats } from "@/lib/demo-data";
+import type { Meal } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { bucketOf, byDue, isoDay } from "@/lib/reminders";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -50,14 +55,81 @@ const quickActions = [
 
 function HomePage() {
   const openSidebar = useOpenSidebar();
-  const { baby, mealLogs, reminders } = useApp();
-  const todaysReminders = reminders.filter((r) => ["r1", "r2"].includes(r.id));
+  const { baby, mealLogs, reminders, toggleReminder, userId } = useApp();
+  const [hidingReminders, setHidingReminders] = useState<Set<string>>(new Set());
+  const [todayMeals, setTodayMeals] = useState<Meal[]>([]);
+  const [planLoading, setPlanLoading] = useState(true);
+  const [planError, setPlanError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPlan() {
+      if (!userId || !baby.id) {
+        setTodayMeals([]);
+        setPlanLoading(false);
+        return;
+      }
+
+      setPlanLoading(true);
+      setPlanError(null);
+
+      try {
+        const { meals } = await loadTodaysPlan(userId, baby.id, isoDay(0));
+        if (!cancelled) setTodayMeals(meals);
+      } catch (error) {
+        console.error("[Ira] Failed to load today's plan:", error);
+        if (!cancelled) {
+          setTodayMeals([]);
+          setPlanError("Unable to load today's plan right now.");
+        }
+      } finally {
+        if (!cancelled) setPlanLoading(false);
+      }
+    }
+
+    void loadPlan();
+    return () => { cancelled = true; };
+  }, [baby.id, userId]);
+
+const handleReminderToggle = async (id: string) => {
+  setHidingReminders((prev) => {
+    const next = new Set(prev);
+    next.add(id);
+    return next;
+  });
+
+  try {
+    await toggleReminder(id);
+
+    window.setTimeout(() => {
+      setHidingReminders((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }, 100);
+  } catch (error) {
+    setHidingReminders((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+
+    console.error("[Ira] Failed to complete reminder:", error);
+  }
+};
+  const todaysReminders = reminders
+  .filter((r) => bucketOf(r) !== "past")
+  .filter((r) => !r.done || hidingReminders.has(r.id))
+  .sort(byDue)
+  .slice(0, 3);
 
   return (
     <div>
       <PageHeader
         title={`Good morning, ${baby.parentName}!`}
-        subtitle={`Here's what I've planned for ${baby.name} · ${todaysPlan.dateLabel}`}
+        subtitle={`Here's what I've planned for ${baby.name} · ${new Date().toLocaleDateString("en-US", { day: "numeric", month: "short" })}`}
         onOpenMenu={openSidebar}
       />
 
@@ -89,10 +161,23 @@ function HomePage() {
               linkTo="/todays-plan"
               linkLabel="Full plan"
             />
-            <div className="space-y-3">
-              {todaysPlan.meals.map((meal) => (
-                <MealCard key={meal.id} meal={meal} />
-              ))}
+            <div className="grid grid-cols-1 gap-4">
+              {planLoading ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">Loading today&apos;s plan…</p>
+              ) : planError ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">{planError}</p>
+              ) : todayMeals.length ? (
+                todayMeals.map((meal) => (
+                  <MealCard
+                    key={meal.id}
+                    meal={meal}
+                    className="w-full"
+                    showWhy
+                  />
+                ))
+              ) : (
+                <p className="py-6 text-center text-sm text-muted-foreground">No meals are planned for today yet.</p>
+              )}
             </div>
           </Card>
 
@@ -157,8 +242,19 @@ function HomePage() {
             <SectionTitle title="Upcoming prep" sub="Small things, timed for you" />
             <div className="space-y-2">
               {todaysReminders.map((r) => (
-                <ReminderRow key={r.id} reminder={r} />
-              ))}
+  <div
+    key={r.id}
+    className={cn(
+      "transition-all duration-500 ease-out",
+      hidingReminders.has(r.id) && "translate-x-6 opacity-0"
+    )}
+  >
+    <ReminderRow
+      reminder={r}
+      onToggle={handleReminderToggle}
+    />
+  </div>
+))}
             </div>
           </Card>
 
@@ -173,14 +269,12 @@ function HomePage() {
             <div className="space-y-3">
               {mealLogs.slice(0, 3).map((log) => (
                 <div key={log.id} className="flex items-center gap-3">
-                  <img
-                    src={log.image}
-                    alt={log.mealName}
-                    width={768}
-                    height={768}
-                    loading="lazy"
-                    className="size-10 rounded-xl object-cover"
-                  />
+                  <div
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage/35 text-sage-foreground"
+                    aria-hidden="true"
+                  >
+                    <Utensils className="size-5" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-foreground">{log.mealName}</p>
                     <p className="text-[11px] text-muted-foreground">

@@ -33,11 +33,11 @@ export const Route = createFileRoute("/daily-tips/$articleId")({
       ],
     };
   },
-  notFoundComponent: ArticleNotFound,
+  notFoundComponent: SplitNotFoundComponent,
   component: ArticlePage,
 });
 
-function ArticleNotFound() {
+export function SplitNotFoundComponent() {
   const openSidebar = useOpenSidebar();
   return (
     <div>

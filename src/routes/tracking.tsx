@@ -20,20 +20,24 @@ import { Card, Chip, Disclaimer, ProgressBar, SectionTitle } from "@/components/
 import { StatCard } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
-import { acceptanceByMeal, foodJourney, trackingStats } from "@/lib/demo-data";
 import { buildObservations } from "@/lib/ai/personalization";
 import {
+  acceptanceByMealFromLogs,
   derivedGlance,
   derivedStats,
   exploringRecords,
+  foodJourneyFromRecords,
   foodRecords,
   lovedRecords,
   mealSlot,
+  milestonesFromStage,
   reactionLabel,
+  refusalNote,
+  trackingTrends,
   varietyBreakdown,
   type FoodRecord,
 } from "@/lib/tracking-details";
-import type { MealLog } from "@/lib/types";
+import type { MealLog, MealLogIngredient } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/tracking")({
@@ -79,18 +83,20 @@ function BackToTracking({ onBack }: { onBack: () => void }) {
 }
 
 function FoodRow({ record, extra }: { record: FoodRecord; extra?: React.ReactNode }) {
-  return (
-    <Link
-      to="/food/$foodId"
-      params={{ foodId: record.food.id }}
-      className="flex items-center gap-3 rounded-xl border border-border bg-background p-3 transition hover:-translate-y-0.5 hover:shadow-soft"
-    >
-      <img
-        src={record.food.image}
-        alt={record.food.name}
-        loading="lazy"
-        className="size-12 shrink-0 rounded-lg object-cover"
-      />
+  const body = (
+    <>
+      {record.food.image ? (
+        <img
+          src={record.food.image}
+          alt={record.food.name}
+          loading="lazy"
+          className="size-12 shrink-0 rounded-lg object-cover"
+        />
+      ) : (
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-lg">
+          {record.food.emoji}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-bold text-foreground">{record.food.name}</span>
         <span className="block text-[10px] text-muted-foreground">
@@ -103,11 +109,99 @@ function FoodRow({ record, extra }: { record: FoodRecord; extra?: React.ReactNod
         </span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-    </Link>
+    </>
+  );
+
+  if (record.food.id) {
+    return (
+      <Link
+        to="/food/$foodId"
+        params={{ foodId: record.catalogFoodId ?? record.food.id }}
+        className="flex items-center gap-3 rounded-xl border border-border bg-background p-3 transition hover:-translate-y-0.5 hover:shadow-soft"
+      >
+        {body}
+      </Link>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-3">
+      {body}
+    </div>
   );
 }
 
-function MealLogDetail({ log, onBack }: { log: MealLog; onBack: () => void }) {
+function MealLogThumb({
+  name,
+  image,
+  className = "size-24",
+}: {
+  name: string;
+  image?: string;
+  className?: string;
+}) {
+  if (image) {
+    return <img src={image} alt="" className={cn(className, "shrink-0 rounded-xl object-cover")} />;
+  }
+  return (
+    <div
+      className={cn(
+        className,
+        "flex shrink-0 items-center justify-center rounded-xl bg-sage text-sm font-extrabold text-sage-foreground",
+      )}
+    >
+      {name.trim().slice(0, 1).toUpperCase() || "M"}
+    </div>
+  );
+}
+
+function formatIngredientLine(ingredient: MealLogIngredient): string {
+  const qty = [ingredient.quantity != null ? String(ingredient.quantity) : "", ingredient.unit ?? ""].filter(Boolean).join(" ");
+  const grams = ingredient.grams != null ? `${ingredient.grams} g` : "";
+  if (qty && grams && qty.toLowerCase() !== grams.toLowerCase()) return `${ingredient.name} — ${qty} (${grams})`;
+  if (qty) return `${ingredient.name} — ${qty}`;
+  if (grams) return `${ingredient.name} — ${grams}`;
+  return ingredient.name;
+}
+
+function NutritionEstimateBlock({ log }: { log: MealLog }) {
+  const estimate = log.nutritionEstimate;
+  const totals = estimate?.status === "estimated" ? estimate.estimated : undefined;
+  return (
+    <div>
+      <p className="text-[11px] font-bold text-foreground">Estimated nutrition</p>
+      {totals ? (
+        <ul className="mt-1.5 space-y-0.5 text-xs text-muted-foreground">
+          <li>Calories — {totals.energy_kcal} kcal</li>
+          <li>Protein — {totals.protein_g} g</li>
+          <li>Carbohydrates — {totals.carbohydrate_g} g</li>
+          <li>Fat — {totals.fat_g} g</li>
+          <li>Fibre — {totals.fiber_g} g</li>
+          <li>Iron — {totals.iron_mg} mg</li>
+          <li>Calcium — {totals.calcium_mg} mg</li>
+        </ul>
+      ) : null}
+      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+        {estimate?.message ??
+          (log.ingredients?.length
+            ? "Nutrition estimate unavailable for this meal because ingredient quantities could not be determined."
+            : "Nutrition estimate unavailable for this meal because ingredients were not recorded.")}
+      </p>
+    </div>
+  );
+}
+
+function MealLogDetail({
+  log,
+  onBack,
+  onDelete,
+}: {
+  log: MealLog;
+  onBack: () => void;
+  onDelete: () => Promise<void>;
+}) {
+    const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <Card>
       <button
@@ -118,7 +212,7 @@ function MealLogDetail({ log, onBack }: { log: MealLog; onBack: () => void }) {
         <ArrowLeft className="size-3" /> Back to Meal History
       </button>
       <div className="flex gap-4">
-        <img src={log.image} alt={log.mealName} className="size-24 rounded-xl object-cover" />
+        <MealLogThumb name={log.mealName} image={log.image} />
         <div className="min-w-0">
           <h2 className="text-base font-extrabold text-foreground">{log.mealName}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -133,6 +227,17 @@ function MealLogDetail({ log, onBack }: { log: MealLog; onBack: () => void }) {
         </div>
       </div>
       <div className="mt-4 space-y-3">
+        {log.ingredients?.length ? (
+          <div>
+            <p className="text-[11px] font-bold text-foreground">Ingredients</p>
+            <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+              {log.ingredients.map((ingredient, index) => (
+                <li key={`${ingredient.name}-${index}`}>{formatIngredientLine(ingredient)}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <NutritionEstimateBlock log={log} />
         <div>
           <p className="text-[11px] font-bold text-foreground">Observations</p>
           <p className="text-xs text-muted-foreground">
@@ -153,6 +258,54 @@ function MealLogDetail({ log, onBack }: { log: MealLog; onBack: () => void }) {
         ) : null}
       </div>
       <Disclaimer className="mt-4" />
+          {!confirmDelete ? (
+        <button
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          disabled={deleting}
+          className="mt-4 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-xs font-bold text-muted-foreground transition hover:border-destructive hover:text-destructive disabled:opacity-50"
+        >
+          Delete this meal log
+        </button>
+      ) : (
+        <div className="mt-4 rounded-xl border border-destructive/30 bg-muted p-3">
+          <p className="text-xs font-bold text-foreground">
+            Delete this meal log?
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            This will permanently remove this meal and its recorded observations and ingredients.
+          </p>
+
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              disabled={deleting}
+              className="flex-1 rounded-full bg-background px-3 py-2 text-[11px] font-bold text-foreground transition hover:bg-muted disabled:opacity-50"
+            >
+              Keep it
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setDeleting(true);
+                try {
+                  await onDelete();
+                } catch (error) {
+                  console.error("[Ira] Failed to delete meal log:", error);
+                  setDeleting(false);
+                  setConfirmDelete(false);
+                }
+              }}
+              disabled={deleting}
+              className="flex-1 rounded-full bg-destructive px-3 py-2 text-[11px] font-bold text-destructive-foreground transition hover:opacity-90 disabled:opacity-50"
+            >
+              {deleting ? "Deleting…" : "Yes, delete"}
+            </button>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -168,10 +321,10 @@ function DetailPanel({
   openSidebar: () => void;
   initialLog?: MealLog | null;
 }) {
-  const { mealLogs } = useApp();
+  const { mealLogs, introductions, baby, removeMealLog } = useApp();
   const [openLog, setOpenLog] = useState<MealLog | null>(initialLog ?? null);
   const meta = detailTitles[view];
-  const stats = derivedStats(mealLogs);
+  const stats = derivedStats(mealLogs, introductions, baby.foodsIntroduced ?? []);
   const variety = varietyBreakdown(stats.weeklyVariety);
 
   return (
@@ -181,7 +334,14 @@ function DetailPanel({
 
       {view === "meals" ? (
         openLog ? (
-          <MealLogDetail log={openLog} onBack={() => setOpenLog(null)} />
+          <MealLogDetail
+  log={openLog}
+  onBack={() => setOpenLog(null)}
+  onDelete={async () => {
+    await removeMealLog(openLog.id);
+    setOpenLog(null);
+  }}
+/>
         ) : (
           <Card>
             <SectionTitle
@@ -189,15 +349,18 @@ function DetailPanel({
               title="Logged meals"
               sub={`${mealLogs.length} recent records · ${stats.mealsLogged} logged in total`}
             />
-            <div className="space-y-2.5">
-              {mealLogs.map((log) => (
+            <div className="space-y-2">
+              {mealLogs.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No meals logged yet.</p>
+              ) : (
+                mealLogs.map((log) => (
                 <button
                   key={log.id}
                   type="button"
                   onClick={() => setOpenLog(log)}
                   className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3 text-left transition hover:-translate-y-0.5 hover:shadow-soft"
                 >
-                  <img src={log.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                  <MealLogThumb name={log.mealName} image={log.image} className="size-12" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-bold text-foreground">{log.mealName}</span>
                     <span className="block text-[10px] text-muted-foreground">
@@ -215,7 +378,8 @@ function DetailPanel({
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </button>
-              ))}
+              ))
+              )}
             </div>
           </Card>
         )
@@ -239,26 +403,34 @@ function DetailPanel({
             }
           />
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {(view === "loved"
-              ? lovedRecords(mealLogs)
-              : view === "exploring"
-                ? exploringRecords(mealLogs)
-                : foodRecords(mealLogs)
-            ).map((r) => (
+            {(() => {
+              const list =
+                view === "loved"
+                  ? lovedRecords(mealLogs, introductions, baby.foodsIntroduced ?? [])
+                  : view === "exploring"
+                    ? exploringRecords(mealLogs, introductions, baby.foodsIntroduced ?? [])
+                    : foodRecords(mealLogs, introductions, baby.foodsIntroduced ?? []);
+              if (!list.length) {
+                return <p className="col-span-2 text-xs text-muted-foreground">Nothing recorded here yet.</p>;
+              }
+              return list.map((r) => (
               <FoodRow
                 key={r.food.id}
                 record={r}
                 extra={
                   <span className="mt-0.5 block text-[10px] font-semibold text-sage-foreground">
                     {view === "loved"
-                      ? `Loved on ${Math.max(1, Math.round(r.tries * 0.8))} of ${r.tries} offers`
+                      ? r.tries
+                        ? `Loved across ${r.tries} logged ${r.tries === 1 ? "meal" : "meals"}`
+                        : "Marked as a favourite"
                       : view === "exploring"
                         ? `Latest: ${r.latestLog ? `${r.latestLog.dateLabel} — not a favourite yet` : "Not a favourite yet"}`
                         : `Latest response: ${r.latestLog ? (reactionLabel[r.latestLog.reaction] ?? r.latestLog.reaction) : (reactionLabel[r.verdict] ?? "Newly introduced")}`}
                   </span>
                 }
               />
-            ))}
+            ));
+            })()}
           </div>
           <Disclaimer className="mt-4" />
         </Card>
@@ -282,7 +454,7 @@ function DetailPanel({
                 { label: "Foods offered", value: variety.offered, sub: "across the week" },
                 { label: "Different foods", value: variety.distinct, sub: "unique this period" },
                 { label: "Repeat servings", value: variety.repeated, sub: "familiar favourites" },
-                { label: "Newly introduced", value: foodJourney.week.newFoods.length, sub: "this week" },
+                { label: "Newly introduced", value: stats.newFoods, sub: "this week" },
               ].map((s) => (
                 <div key={s.label} className="rounded-xl bg-muted p-3.5">
                   <p className="text-lg font-extrabold text-foreground">{s.value}</p>
@@ -317,7 +489,7 @@ function DetailPanel({
           </Card>
 
           <Card>
-            <SectionTitle title="How this demo score was worked out" />
+            <SectionTitle title="How this score was worked out" />
             <p className="text-xs leading-relaxed text-muted-foreground">
               {variety.offered} food servings were logged this week against a gentle aim of{" "}
               {variety.target} ({stats.weeklyVariety.length} days × 6 foods), which lands at{" "}
@@ -335,18 +507,22 @@ function DetailPanel({
 function TrackingPage() {
   const openSidebar = useOpenSidebar();
   const navigate = useNavigate();
-  const { baby, mealLogs } = useApp();
+  const { mealLogs, introductions, baby, removeMealLog } = useApp();
   const { logged } = Route.useSearch();
   const observations = buildObservations(mealLogs);
   const [period, setPeriod] = useState<"week" | "month" | "all">("week");
   const [detail, setDetail] = useState<DetailView | null>(null);
   const [openLog, setOpenLog] = useState<MealLog | null>(null);
   const [bannerFor, setBannerFor] = useState<string | undefined>(logged);
-  const journey = foodJourney[period];
+  const records = foodRecords(mealLogs, introductions, baby.foodsIntroduced ?? []);
+  const journey = foodJourneyFromRecords(records, mealLogs, period);
 
-  // All numbers below are recalculated from the meal-log collection.
-  const stats = derivedStats(mealLogs);
+  const stats = derivedStats(mealLogs, introductions, baby.foodsIntroduced ?? []);
   const glance = derivedGlance(mealLogs);
+  const acceptanceByMeal = acceptanceByMealFromLogs(mealLogs);
+  const trends = trackingTrends(mealLogs, baby.name);
+  const milestones = milestonesFromStage(baby.stage);
+  const refusal = refusalNote(mealLogs);
   const justLogged = useMemo(
     () => (logged ? mealLogs.find((l) => l.id === logged) : undefined),
     [logged, mealLogs]
@@ -501,7 +677,10 @@ function TrackingPage() {
           </Link>
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2">
-          {mealLogs.slice(0, 6).map((log) => (
+          {mealLogs.length === 0 ? (
+            <p className="col-span-2 text-xs text-muted-foreground">No meals logged yet.</p>
+          ) : (
+            mealLogs.slice(0, 6).map((log) => (
             <button
               key={log.id}
               type="button"
@@ -511,7 +690,7 @@ function TrackingPage() {
                 log.id === logged ? "border-primary bg-sage/50" : "border-border bg-background"
               )}
             >
-              <img src={log.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+              <MealLogThumb name={log.mealName} image={log.image} className="size-12" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate text-xs font-bold text-foreground">{log.mealName}</span>
@@ -531,7 +710,8 @@ function TrackingPage() {
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </button>
-          ))}
+          ))
+          )}
         </div>
       </Card>
 
@@ -565,8 +745,9 @@ function TrackingPage() {
               ))}
             </div>
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              A healthy spread. I aim for 4–6 different foods a day — enough variety without
-              overwhelming her.
+              {mealLogs.length
+                ? "Bars show how many meals were logged each day this week."
+                : "This chart will fill in as meals are logged."}
             </p>
           </Card>
 
@@ -574,20 +755,12 @@ function TrackingPage() {
           <Card>
             <SectionTitle
               title="Nutrition overview"
-              sub="Qualitative coverage across the last two weeks"
+              sub="Qualitative coverage needs richer meal-nutrition data"
             />
-            <div className="space-y-4">
-              {trackingStats.nutritionOverview.map((n) => (
-                <div key={n.label}>
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-xs font-bold text-foreground">{n.label}</span>
-                    <span className="text-[11px] font-semibold text-sage-foreground">{n.value}</span>
-                  </div>
-                  <ProgressBar value={n.bar} />
-                  <p className="mt-1 text-[11px] text-muted-foreground">{n.note}</p>
-                </div>
-              ))}
-            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Ira doesn't yet have enough stored nutrition detail on each logged meal to estimate
+              iron, protein or similar coverage. This section stays empty until those snapshots exist.
+            </p>
             <Disclaimer className="mt-4" />
           </Card>
 
@@ -641,7 +814,10 @@ function TrackingPage() {
               </div>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {journey.newFoods.map((f) => (
+              {journey.newFoods.length === 0 ? (
+                <p className="col-span-2 text-xs text-muted-foreground">Nothing recorded for this period yet.</p>
+              ) : (
+                journey.newFoods.map((f) => (
                 <div
                   key={`${f.name}-${f.when}`}
                   className="flex items-center gap-3 rounded-xl border border-border bg-background p-3"
@@ -672,7 +848,8 @@ function TrackingPage() {
                           : "New"}
                   </span>
                 </div>
-              ))}
+              ))
+              )}
             </div>
           </Card>
 
@@ -680,7 +857,7 @@ function TrackingPage() {
           <Card>
             <SectionTitle icon={Sparkles} title="Trends I'm seeing" sub="Patterns from your logs" />
             <div className="grid gap-3 sm:grid-cols-3">
-              {trackingStats.trends.map((t) => (
+              {trends.map((t) => (
                 <div key={t.title} className="rounded-xl border border-border bg-background p-3.5">
                   <span className="text-xl">{t.emoji}</span>
                   <p className="mt-1.5 text-xs font-bold text-foreground">{t.title}</p>
@@ -696,7 +873,7 @@ function TrackingPage() {
           <Card>
             <SectionTitle title="Feeding milestones" sub="Texture and skill progress" />
             <div className="space-y-2.5">
-              {trackingStats.feedingMilestones.map((m) => (
+              {milestones.map((m) => (
                 <div key={m.label} className="flex items-center gap-2.5">
                   <span
                     className={cn(
@@ -718,7 +895,7 @@ function TrackingPage() {
               ))}
             </div>
             <p className="mt-3 rounded-xl bg-muted p-3 text-[11px] leading-relaxed text-muted-foreground">
-              Next up: first finger foods — tomorrow's soft chilla strips begin the adventure.
+              Milestones follow the feeding stage saved on this profile. They are not a medical assessment.
             </p>
           </Card>
 
@@ -731,19 +908,17 @@ function TrackingPage() {
                   {o}
                 </li>
               ))}
-              <li className="flex gap-2 text-xs leading-relaxed text-lavender-foreground">
-                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-lavender-foreground" />
-                Breakfast is {baby.name}'s most open-minded meal — new foods land best before 9 AM.
-              </li>
             </ul>
           </Card>
 
           <Card>
             <SectionTitle title="Refusals, gently" sub="Paused, not abandoned" />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              <strong className="text-foreground">Plain bottle gourd</strong> has been refused twice.
-              I'll reintroduce it mixed into khichdi in about ten days — most babies accept a food
-              within 8–10 calm exposures.
+              {refusal ? (
+                refusal
+              ) : (
+                <>No refusals logged yet. When a meal is marked as not a favourite, I'll keep it paused rather than abandoned.</>
+              )}
             </p>
           </Card>
         </div>

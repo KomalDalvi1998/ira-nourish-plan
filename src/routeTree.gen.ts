@@ -13,17 +13,22 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AskIraRouteImport } from './routes/ask-ira'
 import { Route as DailyTipsRouteImport } from './routes/daily-tips'
 import { Route as FoodLibraryRouteImport } from './routes/food-library'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GroceryRouteImport } from './routes/grocery'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LogMealRouteImport } from './routes/log-meal'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MealLibraryRouteImport } from './routes/meal-library'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RemindersRouteImport } from './routes/reminders'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TodaysPlanRouteImport } from './routes/todays-plan'
 import { Route as TomorrowsPlanRouteImport } from './routes/tomorrows-plan'
 import { Route as TrackingRouteImport } from './routes/tracking'
+import { Route as ApiIraRouteImport } from './routes/api.ira'
 import { Route as DailyTipsArticleIdRouteImport } from './routes/daily-tips.$articleId'
 import { Route as FoodFoodIdRouteImport } from './routes/food.$foodId'
 import { Route as MealMealIdRouteImport } from './routes/meal.$mealId'
@@ -48,6 +53,11 @@ const FoodLibraryRoute = FoodLibraryRouteImport.update({
   path: '/food-library',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GroceryRoute = GroceryRouteImport.update({
   id: '/grocery',
   path: '/grocery',
@@ -61,6 +71,16 @@ const HelpRoute = HelpRouteImport.update({
 const LogMealRoute = LogMealRouteImport.update({
   id: '/log-meal',
   path: '/log-meal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MealLibraryRoute = MealLibraryRouteImport.update({
+  id: '/meal-library',
+  path: '/meal-library',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -83,6 +103,11 @@ const RemindersRoute = RemindersRouteImport.update({
   path: '/reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -101,6 +126,11 @@ const TomorrowsPlanRoute = TomorrowsPlanRouteImport.update({
 const TrackingRoute = TrackingRouteImport.update({
   id: '/tracking',
   path: '/tracking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiIraRoute = ApiIraRouteImport.update({
+  id: '/api/ira',
+  path: '/api/ira',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DailyTipsArticleIdRoute = DailyTipsArticleIdRouteImport.update({
@@ -124,17 +154,22 @@ export interface FileRoutesByFullPath {
   '/ask-ira': typeof AskIraRoute
   '/daily-tips': typeof DailyTipsRouteWithChildren
   '/food-library': typeof FoodLibraryRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
   '/log-meal': typeof LogMealRoute
+  '/login': typeof LoginRoute
+  '/meal-library': typeof MealLibraryRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/reminders': typeof RemindersRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/todays-plan': typeof TodaysPlanRoute
   '/tomorrows-plan': typeof TomorrowsPlanRoute
   '/tracking': typeof TrackingRoute
+  '/api/ira': typeof ApiIraRoute
   '/daily-tips/$articleId': typeof DailyTipsArticleIdRoute
   '/food/$foodId': typeof FoodFoodIdRoute
   '/meal/$mealId': typeof MealMealIdRoute
@@ -144,17 +179,22 @@ export interface FileRoutesByTo {
   '/ask-ira': typeof AskIraRoute
   '/daily-tips': typeof DailyTipsRouteWithChildren
   '/food-library': typeof FoodLibraryRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
   '/log-meal': typeof LogMealRoute
+  '/login': typeof LoginRoute
+  '/meal-library': typeof MealLibraryRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/reminders': typeof RemindersRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/todays-plan': typeof TodaysPlanRoute
   '/tomorrows-plan': typeof TomorrowsPlanRoute
   '/tracking': typeof TrackingRoute
+  '/api/ira': typeof ApiIraRoute
   '/daily-tips/$articleId': typeof DailyTipsArticleIdRoute
   '/food/$foodId': typeof FoodFoodIdRoute
   '/meal/$mealId': typeof MealMealIdRoute
@@ -165,17 +205,22 @@ export interface FileRoutesById {
   '/ask-ira': typeof AskIraRoute
   '/daily-tips': typeof DailyTipsRouteWithChildren
   '/food-library': typeof FoodLibraryRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/grocery': typeof GroceryRoute
   '/help': typeof HelpRoute
   '/log-meal': typeof LogMealRoute
+  '/login': typeof LoginRoute
+  '/meal-library': typeof MealLibraryRoute
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/reminders': typeof RemindersRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/todays-plan': typeof TodaysPlanRoute
   '/tomorrows-plan': typeof TomorrowsPlanRoute
   '/tracking': typeof TrackingRoute
+  '/api/ira': typeof ApiIraRoute
   '/daily-tips/$articleId': typeof DailyTipsArticleIdRoute
   '/food/$foodId': typeof FoodFoodIdRoute
   '/meal/$mealId': typeof MealMealIdRoute
@@ -187,17 +232,22 @@ export interface FileRouteTypes {
     | '/ask-ira'
     | '/daily-tips'
     | '/food-library'
+    | '/forgot-password'
     | '/grocery'
     | '/help'
     | '/log-meal'
+    | '/login'
+    | '/meal-library'
     | '/notifications'
     | '/onboarding'
     | '/profile'
     | '/reminders'
+    | '/reset-password'
     | '/settings'
     | '/todays-plan'
     | '/tomorrows-plan'
     | '/tracking'
+    | '/api/ira'
     | '/daily-tips/$articleId'
     | '/food/$foodId'
     | '/meal/$mealId'
@@ -207,17 +257,22 @@ export interface FileRouteTypes {
     | '/ask-ira'
     | '/daily-tips'
     | '/food-library'
+    | '/forgot-password'
     | '/grocery'
     | '/help'
     | '/log-meal'
+    | '/login'
+    | '/meal-library'
     | '/notifications'
     | '/onboarding'
     | '/profile'
     | '/reminders'
+    | '/reset-password'
     | '/settings'
     | '/todays-plan'
     | '/tomorrows-plan'
     | '/tracking'
+    | '/api/ira'
     | '/daily-tips/$articleId'
     | '/food/$foodId'
     | '/meal/$mealId'
@@ -227,17 +282,22 @@ export interface FileRouteTypes {
     | '/ask-ira'
     | '/daily-tips'
     | '/food-library'
+    | '/forgot-password'
     | '/grocery'
     | '/help'
     | '/log-meal'
+    | '/login'
+    | '/meal-library'
     | '/notifications'
     | '/onboarding'
     | '/profile'
     | '/reminders'
+    | '/reset-password'
     | '/settings'
     | '/todays-plan'
     | '/tomorrows-plan'
     | '/tracking'
+    | '/api/ira'
     | '/daily-tips/$articleId'
     | '/food/$foodId'
     | '/meal/$mealId'
@@ -248,17 +308,22 @@ export interface RootRouteChildren {
   AskIraRoute: typeof AskIraRoute
   DailyTipsRoute: typeof DailyTipsRouteWithChildren
   FoodLibraryRoute: typeof FoodLibraryRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   GroceryRoute: typeof GroceryRoute
   HelpRoute: typeof HelpRoute
   LogMealRoute: typeof LogMealRoute
+  LoginRoute: typeof LoginRoute
+  MealLibraryRoute: typeof MealLibraryRoute
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
   ProfileRoute: typeof ProfileRoute
   RemindersRoute: typeof RemindersRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   TodaysPlanRoute: typeof TodaysPlanRoute
   TomorrowsPlanRoute: typeof TomorrowsPlanRoute
   TrackingRoute: typeof TrackingRoute
+  ApiIraRoute: typeof ApiIraRoute
   FoodFoodIdRoute: typeof FoodFoodIdRoute
   MealMealIdRoute: typeof MealMealIdRoute
 }
@@ -293,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FoodLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/grocery': {
       id: '/grocery'
       path: '/grocery'
@@ -312,6 +384,20 @@ declare module '@tanstack/react-router' {
       path: '/log-meal'
       fullPath: '/log-meal'
       preLoaderRoute: typeof LogMealRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meal-library': {
+      id: '/meal-library'
+      path: '/meal-library'
+      fullPath: '/meal-library'
+      preLoaderRoute: typeof MealLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -342,6 +428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -368,6 +461,13 @@ declare module '@tanstack/react-router' {
       path: '/tracking'
       fullPath: '/tracking'
       preLoaderRoute: typeof TrackingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ira': {
+      id: '/api/ira'
+      path: '/api/ira'
+      fullPath: '/api/ira'
+      preLoaderRoute: typeof ApiIraRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/daily-tips/$articleId': {
@@ -411,17 +511,22 @@ const rootRouteChildren: RootRouteChildren = {
   AskIraRoute: AskIraRoute,
   DailyTipsRoute: DailyTipsRouteWithChildren,
   FoodLibraryRoute: FoodLibraryRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   GroceryRoute: GroceryRoute,
   HelpRoute: HelpRoute,
   LogMealRoute: LogMealRoute,
+  LoginRoute: LoginRoute,
+  MealLibraryRoute: MealLibraryRoute,
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
   ProfileRoute: ProfileRoute,
   RemindersRoute: RemindersRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   TodaysPlanRoute: TodaysPlanRoute,
   TomorrowsPlanRoute: TomorrowsPlanRoute,
   TrackingRoute: TrackingRoute,
+  ApiIraRoute: ApiIraRoute,
   FoodFoodIdRoute: FoodFoodIdRoute,
   MealMealIdRoute: MealMealIdRoute,
 }

@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarClock, ShoppingBasket, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { PageHeader } from "@/components/page-header";
 import { Card, Chip, SectionTitle } from "@/components/kit";
 import { IraNote, MealCard, ReminderRow } from "@/components/cards";
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
-import { tomorrowsPlan } from "@/lib/demo-data";
+import { loadTodaysPlan } from "@/lib/meal-plans";
+import { isoDay } from "@/lib/reminders";
 import { ChangeMealDialog, ReworkPlanDialog } from "@/components/dialogs";
 import type { Meal } from "@/lib/types";
 
@@ -31,23 +32,68 @@ export const Route = createFileRoute("/tomorrows-plan")({
 
 function TomorrowsPlanPage() {
   const openSidebar = useOpenSidebar();
-  const { baby, reminders } = useApp();
+  const { baby, reminders, userId } = useApp();
   const [changing, setChanging] = useState<Meal | null>(null);
+  const [tomorrowMeals, setTomorrowMeals] = useState<Meal[]>([]);
+  const [planLoading, setPlanLoading] = useState(true);
+  const [planError, setPlanError] = useState<string | null>(null);
+
+  const tomorrowDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d;
+  }, []);
+
+  const tomorrowIso = useMemo(() => {
+    const d = tomorrowDate;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }, [tomorrowDate]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPlan() {
+      if (!userId || !baby.id) {
+        setTomorrowMeals([]);
+        setPlanLoading(false);
+        return;
+      }
+
+      setPlanLoading(true);
+      setPlanError(null);
+
+      try {
+        const { meals } = await loadTodaysPlan(userId, baby.id, tomorrowIso);
+        if (!cancelled) setTomorrowMeals(meals);
+      } catch (error) {
+        console.error("[Ira] Failed to load tomorrow's plan:", error);
+        if (!cancelled) {
+          setTomorrowMeals([]);
+          setPlanError("Unable to load tomorrow's plan right now.");
+        }
+      } finally {
+        if (!cancelled) setPlanLoading(false);
+      }
+    }
+
+    void loadPlan();
+    return () => { cancelled = true; };
+  }, [baby.id, tomorrowIso, userId]);
   const [reworking, setReworking] = useState(false);
-  const planReminders = reminders.filter((r) => ["r3", "r4", "r5"].includes(r.id));
-  const pantryUsed = [...new Set(tomorrowsPlan.meals.flatMap((m) => m.usesPantry))];
+  const planReminders = reminders.filter((r) => r.dueDate === tomorrowIso && !r.done);
+  const pantryUsed = [...new Set(tomorrowMeals.flatMap((m) => m.usesPantry))];
 
   return (
     <div>
       <PageHeader
         title="Tomorrow's Plan"
-        subtitle={`${tomorrowsPlan.dateLabel} · ready before you sleep tonight`}
+        subtitle={`${tomorrowDate.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })} · ready before you sleep tonight`}
         onOpenMenu={openSidebar}
       />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <IraNote>{tomorrowsPlan.iraNote}</IraNote>
+          <IraNote>{tomorrowMeals.length ? `I&apos;ve lined up ${tomorrowMeals.length} age-appropriate meals for ${baby.name}.` : `Tomorrow&apos;s plan is not ready yet.`}</IraNote>
 
           <Card>
             <SectionTitle
@@ -58,31 +104,15 @@ function TomorrowsPlanPage() {
             <ul className="space-y-2.5">
               <li className="flex gap-2.5 text-xs leading-relaxed text-muted-foreground">
                 <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary" />
-                <span>
-                  <strong className="text-foreground">A gentle first:</strong> oats debut at breakfast —
-                  {baby.name}'s strongest meal — wrapped in banana, a food she loves.
-                </span>
+                <span><strong className="text-foreground">Age-appropriate:</strong> meals are loaded from the saved plan for {baby.name}&apos;s current stage.</span>
               </li>
               <li className="flex gap-2.5 text-xs leading-relaxed text-muted-foreground">
                 <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary" />
-                <span>
-                  <strong className="text-foreground">Pantry-smart:</strong> carrots, peas and ripe bananas
-                  are at their best right now, so they're woven through the day.
-                </span>
+                <span><strong className="text-foreground">Pantry-aware:</strong> the reasons saved with the plan explain why each meal was chosen.</span>
               </li>
               <li className="flex gap-2.5 text-xs leading-relaxed text-muted-foreground">
                 <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary" />
-                <span>
-                  <strong className="text-foreground">Texture progress:</strong> dinner is her first soft
-                  finger food — chilla strips sized for little hands learning to self-feed.
-                </span>
-              </li>
-              <li className="flex gap-2.5 text-xs leading-relaxed text-muted-foreground">
-                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-primary" />
-                <span>
-                  <strong className="text-foreground">Variety:</strong> four meals, four different bases —
-                  no repeats from today.
-                </span>
+                <span><strong className="text-foreground">Variety:</strong> this page reflects the actual meals stored for tomorrow, not a demo menu.</span>
               </li>
             </ul>
           </Card>
@@ -93,15 +123,18 @@ function TomorrowsPlanPage() {
               title="Tomorrow's meals"
               sub="Breakfast, lunch, snack and dinner"
             />
-            <div className="space-y-3">
-              {tomorrowsPlan.meals.map((meal) => (
-                <MealCard
-                  key={meal.id}
-                  meal={meal}
-                  showWhy
-                  onChange={() => setChanging(meal)}
-                />
-              ))}
+            <div className="grid grid-cols-1 gap-4">
+              {planLoading ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">Loading tomorrow&apos;s plan…</p>
+              ) : planError ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">{planError}</p>
+              ) : tomorrowMeals.length ? (
+                tomorrowMeals.map((meal) => (
+                  <MealCard key={meal.id} meal={meal} showWhy onChange={() => setChanging(meal)} />
+                ))
+              ) : (
+                <p className="py-8 text-center text-sm text-muted-foreground">No plan has been created for tomorrow yet.</p>
+              )}
             </div>
           </Card>
         </div>

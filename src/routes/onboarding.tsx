@@ -7,6 +7,7 @@
  * conversation with Ira, not a form.
  */
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
@@ -117,9 +118,10 @@ function toggle(list: string[], item: string): string[] {
 
 function OnboardingPage() {
   const navigate = useNavigate();
-  const { completeOnboarding } = useApp();
+  const { completeOnboarding, onboardingBusy } = useApp();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<OnboardingDraft>(initialDraft);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const patch = (p: Partial<OnboardingDraft>) => setDraft((prev) => ({ ...prev, ...p }));
 
@@ -137,9 +139,22 @@ function OnboardingPage() {
 
   const next = () => setStep((s) => Math.min(s + 1, steps.length - 1));
   const back = () => setStep((s) => Math.max(s - 1, 0));
-  const finish = () => {
-    completeOnboarding({ ...draft, stage: effectiveStage });
-    navigate({ to: "/" });
+  const finish = async () => {
+    setSaveError(null);
+    try {
+      const result = await completeOnboarding({ ...draft, stage: effectiveStage });
+      if (result.unmatchedFoods.length > 0) {
+        toast.message("I saved the foods you selected", {
+          description:
+            result.savedIntroductions > 0
+              ? `Matched ${result.savedIntroductions} catalog foods. These weren't in the catalog yet: ${result.unmatchedFoods.join(", ")}.`
+              : `The food catalog didn't have a safe match for: ${result.unmatchedFoods.join(", ")}. Your selection is still remembered on this profile.`,
+        });
+      }
+      navigate({ to: "/" });
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Couldn't save your baby's profile.");
+    }
   };
 
   const displayName = draft.babyName.trim() || "your little one";
@@ -561,8 +576,17 @@ function OnboardingPage() {
                 ))}
               </div>
 
-              <PrimaryButton onClick={finish} className="mt-7 w-full sm:w-auto sm:px-10">
-                <Sparkles className="size-4" /> Start using Ira
+              {saveError ? (
+                <p className="mt-5 rounded-xl border border-rose/70 bg-rose/40 px-3 py-2 text-xs font-semibold text-rose-foreground">
+                  {saveError}
+                </p>
+              ) : null}
+              <PrimaryButton
+                onClick={() => void finish()}
+                disabled={onboardingBusy}
+                className="mt-7 w-full sm:w-auto sm:px-10"
+              >
+                <Sparkles className="size-4" /> {onboardingBusy ? "Saving…" : "Start using Ira"}
               </PrimaryButton>
               <Disclaimer className="mx-auto mt-4 max-w-md" />
             </div>

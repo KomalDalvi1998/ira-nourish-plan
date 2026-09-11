@@ -2,7 +2,7 @@
  * Shared content cards: meals, foods, tips, insights, reminders, stats.
  */
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock3, HeartHandshake, Lightbulb, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Clock3, HeartHandshake, Lightbulb, Sparkles, Utensils} from "lucide-react";
 import type { ComponentType } from "react";
 
 import { cn } from "@/lib/utils";
@@ -10,6 +10,8 @@ import type { DailyTip, Food, IraInsight, Meal, Reminder } from "@/lib/types";
 import { reminderWhen } from "@/lib/reminders";
 import { Card, Chip, IconBadge, TagList } from "./kit";
 import { useApp } from "@/lib/store";
+import babyMealIllustration from "@/assets/meal-cards/baby-meal-illustration.png";
+import chefBadgeIllustration from "@/assets/meal-cards/chef-badge.png";
 
 /* -------------------------------- Meal card ------------------------------- */
 
@@ -24,114 +26,231 @@ export function MealCard({
   onChange?: () => void;
   className?: string;
 }) {
+  const mealSource =
+    (meal as Meal & { source?: "ira" | "you" }).source === "you"
+      ? "you"
+      : "ira";
+
+  const isUserAdded = mealSource === "you";
+  const sourceLabel = isUserAdded ? "Added by you" : "From Ira's Meal Library";
+
   return (
     <div
       className={cn(
-        "flex gap-4 rounded-2xl border border-border bg-card p-4 shadow-soft transition hover:shadow-lift",
-        className
+        "group relative overflow-hidden rounded-[26px] border bg-card shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-lift",
+        isUserAdded ? "border-blush/70" : "border-sage/60",
+        className,
       )}
     >
       <Link
         to="/meal/$mealId"
         params={{ mealId: meal.id }}
-        className="relative shrink-0 overflow-hidden rounded-xl"
+        className="grid min-h-[230px] grid-cols-[36%_64%] overflow-hidden sm:min-h-[245px]"
       >
-        <img
-          src={meal.image}
-          alt={meal.name}
-          width={768}
-          height={768}
-          loading="lazy"
-          className="size-24 rounded-xl object-cover sm:size-28"
-        />
-        <span className="absolute left-1.5 top-1.5 rounded-full bg-card/90 px-2 py-0.5 text-[10px] font-bold capitalize text-foreground">
-          {meal.type}
-        </span>
-      </Link>
+        {/* Illustration panel */}
+        <div
+          className={cn(
+            "relative flex min-h-full items-end justify-center overflow-hidden px-2",
+            isUserAdded ? "bg-blush/35" : "bg-sage/35",
+          )}
+        >
+          <img
+            src={babyMealIllustration}
+            alt=""
+            aria-hidden="true"
+            width={1277}
+            height={1231}
+            className="absolute bottom-0 left-1/2 h-[92%] w-auto max-w-[96%] -translate-x-1/2 object-contain object-bottom mix-blend-multiply"
+          />
+        </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
+        {/* Recipe information */}
+        <div className="relative flex min-w-0 flex-col justify-between p-4 sm:p-5">
           <div>
-            <Link
-              to="/meal/$mealId"
-              params={{ mealId: meal.id }}
-              className="text-sm font-bold text-foreground hover:text-primary"
-            >
-              {meal.name}
-            </Link>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock3 className="size-3" /> {meal.time} · {meal.texture}
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <span
+                className={cn(
+                  "inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-extrabold leading-none",
+                  isUserAdded
+                    ? "bg-blush text-blush-foreground"
+                    : "bg-sage text-sage-foreground",
+                )}
+              >
+                <span aria-hidden="true" className="text-sm leading-none">
+                  {isUserAdded ? "★" : "🍃"}
+                </span>
+                <span className="truncate">{sourceLabel}</span>
+              </span>
+
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-card/95 px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground shadow-soft">
+                <Clock3 className="size-3" />
+                {meal.time}
+              </span>
+            </div>
+
+            <img
+              src={chefBadgeIllustration}
+              alt=""
+              aria-hidden="true"
+              width={1254}
+              height={1254}
+              className="pointer-events-none absolute right-3 top-12 size-14 object-contain opacity-95 sm:size-16"
+            />
+
+            <div className="pr-12 pt-5 sm:pt-6">
+              <h3 className="text-[18px] font-extrabold leading-tight text-foreground sm:text-[20px]">
+                {meal.name}
+              </h3>
+
+              <p className="mt-1.5 text-xs font-semibold text-primary">
+                {meal.ageLabel} <span className="mx-1.5">•</span> {meal.type}
+              </p>
+
+              {meal.tags.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {meal.tags.slice(0, 2).map((tag) => (
+                    <Chip key={`${meal.id}-${tag.label}`} tone={tag.tone}>
+                      {tag.label}
+                    </Chip>
+                  ))}
+                </div>
+              ) : null}
+
+              {showWhy && meal.why[0] ? (
+                <div className="mt-3 rounded-2xl bg-cream/70 p-2.5">
+                  <p className="text-[10px] leading-relaxed text-cream-foreground">
+                    <span className="font-extrabold">Why Ira chose this: </span>
+                    {meal.why[0]}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-primary">
+              View recipe <ArrowRight className="size-3.5" />
+            </span>
+
+            {onChange ? (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onChange();
+                }}
+                className="text-[11px] font-semibold text-muted-foreground transition hover:text-foreground"
+              >
+                Change meal
+              </button>
+            ) : null}
           </div>
         </div>
-
-        <div className="mt-2">
-          <TagList tags={meal.tags} />
-        </div>
-
-        {showWhy ? (
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            <span className="font-semibold text-sage-foreground">Why this: </span>
-            {meal.why[0]}
-          </p>
-        ) : null}
-
-        <div className="mt-3 flex items-center gap-3">
-          <Link
-            to="/meal/$mealId"
-            params={{ mealId: meal.id }}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-2"
-          >
-            Meal details <ArrowRight className="size-3" />
-          </Link>
-          {onChange ? (
-            <button
-              onClick={onChange}
-              className="text-xs font-semibold text-muted-foreground transition hover:text-foreground"
-            >
-              Change meal
-            </button>
-          ) : null}
-        </div>
-      </div>
+      </Link>
     </div>
   );
 }
 
 /* -------------------------------- Food card ------------------------------- */
 
-export function FoodCard({ food, featured = false }: { food: Food; featured?: boolean }) {
+export function FoodCard({
+  food,
+  featured = false,
+}: {
+  food: Food;
+  featured?: boolean;
+}) {
+  const historyLabel = food.history
+    ? food.history.verdict === "loved"
+      ? "Loved"
+      : food.history.verdict === "disliked"
+        ? "Needs another try"
+        : "Tried"
+    : "Not tried yet";
+
+  const historyTone =
+    food.history?.verdict === "loved"
+      ? "sage"
+      : food.history?.verdict === "disliked"
+        ? "blush"
+        : "lavender";
+
   return (
     <Link
       to="/food/$foodId"
       params={{ foodId: food.id }}
       className={cn(
-        "group overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift",
-        featured && "sm:flex"
+        "group block overflow-hidden rounded-[28px] border border-border bg-card shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-lift",
+        featured && "sm:flex",
       )}
     >
-      <div className={cn("overflow-hidden", featured ? "sm:w-2/5" : "")}>
-        <img
-          src={food.image}
-          alt={food.name}
-          width={768}
-          height={768}
-          loading="lazy"
+      {/* Image / visual area */}
+      <div
+        className={cn(
+          "relative overflow-hidden bg-cream/55",
+          featured ? "sm:w-2/5" : "",
+        )}
+      >
+        <div
           className={cn(
-            "w-full object-cover transition duration-300 group-hover:scale-105",
-            featured ? "h-40 sm:h-full" : "h-36"
+            "flex items-center justify-center",
+            featured ? "h-52 sm:h-full" : "h-52",
           )}
-        />
-      </div>
-      <div className="p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-foreground">{food.name}</h3>
-          <Chip tone="sage">{food.ageFrom}</Chip>
+        >
+          {food.image ? (
+            <img
+              src={food.image}
+              alt={food.name}
+              width={768}
+              height={768}
+              loading="lazy"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+            />
+          ) : (
+            <div className="flex size-24 items-center justify-center rounded-full bg-sage/25 text-sage-foreground">
+              <Utensils className="size-9" />
+            </div>
+          )}
         </div>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+
+        <span className="absolute right-4 top-4 rounded-full bg-sage px-3.5 py-2 text-[11px] font-extrabold text-sage-foreground shadow-soft">
+          {food.ageFrom}
+        </span>
+      </div>
+
+      {/* Information area */}
+      <div className="min-w-0 flex-1 bg-card p-5 sm:p-6">
+        <h3 className="text-lg font-extrabold leading-tight text-foreground group-hover:text-primary">
+          {food.name}
+        </h3>
+
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">
           {food.tagline}
         </p>
-        <p className="mt-2 text-[11px] font-semibold text-muted-foreground">{food.category}</p>
+
+        <p className="mt-4 text-sm font-bold text-muted-foreground">
+          {food.category}
+        </p>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {food.history ? (
+            <Chip tone={historyTone}>{historyLabel}</Chip>
+          ) : null}
+
+          {food.tags.slice(0, 2).map((tag) => (
+            <Chip key={`${food.id}-${tag.label}`} tone={tag.tone}>
+              {tag.label}
+            </Chip>
+          ))}
+        </div>
+
+        <div className="mt-6 flex items-center justify-between gap-3">
+          <span className="text-sm font-extrabold text-primary">
+            Explore food
+          </span>
+          <ArrowRight className="size-4 text-primary transition group-hover:translate-x-0.5" />
+        </div>
       </div>
     </Link>
   );
@@ -188,7 +307,13 @@ const reminderTones: Record<string, string> = {
   rose: "bg-rose text-rose-foreground",
 };
 
-export function ReminderRow({ reminder }: { reminder: Reminder }) {
+export function ReminderRow({
+  reminder,
+  onToggle,
+}: {
+  reminder: Reminder;
+  onToggle?: (id: string) => void;
+}) {
   const { toggleReminder } = useApp();
   return (
     <div
@@ -198,7 +323,13 @@ export function ReminderRow({ reminder }: { reminder: Reminder }) {
       )}
     >
       <button
-        onClick={() => toggleReminder(reminder.id)}
+        onClick={() => {
+  if (onToggle) {
+    onToggle(reminder.id);
+  } else {
+    void toggleReminder(reminder.id);
+  }
+}}
         aria-label={reminder.done ? "Mark not done" : "Mark done"}
         className={cn(
           "flex size-5 shrink-0 items-center justify-center rounded-md border border-border transition",

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  Navigate,
   createRootRouteWithContext,
   useRouter,
   useRouterState,
@@ -12,8 +13,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppProvider } from "../lib/store";
+import { AppProvider, useApp } from "../lib/store";
 import { AppSidebar } from "../components/app-sidebar";
+import { SessionStatusScreen } from "../components/session-status-screen";
+import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -129,35 +132,76 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-
-  // Onboarding is a focused, full-screen flow — no app chrome.
-  if (pathname.startsWith("/onboarding")) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <AppProvider>
-          <Outlet />
-        </AppProvider>
-      </QueryClientProvider>
-    );
-  }
 
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
-        <div className="flex min-h-screen bg-background">
-          <SidebarContext.Provider value={() => setMobileOpen(true)}>
-            <AppSidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
-            <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-              <div className="mx-auto max-w-6xl">
-                <Outlet />
-              </div>
-            </main>
-          </SidebarContext.Provider>
-        </div>
+        <Toaster />
+        <AuthShell />
       </AppProvider>
     </QueryClientProvider>
+  );
+}
+
+function AuthShell() {
+  const { sessionPhase, sessionError, hasBaby, passwordRecovery, retrySession } = useApp();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isLogin = pathname.startsWith("/login");
+  const isForgot = pathname.startsWith("/forgot-password");
+  const isReset = pathname.startsWith("/reset-password");
+  const isOnboarding = pathname.startsWith("/onboarding");
+  const isPublicAuth = isLogin || isForgot;
+
+  if (sessionPhase === "initializing") {
+    return (
+      <SessionStatusScreen
+        title="Just a moment"
+        body="I'm remembering who you are and gathering your little one's profile."
+        busy
+      />
+    );
+  }
+
+  if (sessionPhase === "error") {
+    return (
+      <SessionStatusScreen
+        title="I couldn't get started"
+        body={sessionError ?? "Something went wrong while restoring your session."}
+        actionLabel="Try again"
+        onAction={retrySession}
+      />
+    );
+  }
+
+  if (sessionPhase === "unauthenticated") {
+    if (!isPublicAuth && !isReset) return <Navigate to="/login" replace />;
+    return <Outlet />;
+  }
+
+  if (passwordRecovery) {
+    if (!isReset) return <Navigate to="/reset-password" replace />;
+    return <Outlet />;
+  }
+
+  if (!hasBaby) {
+    if (!isOnboarding) return <Navigate to="/onboarding" replace />;
+    return <Outlet />;
+  }
+
+  if (isLogin || isOnboarding || isForgot || isReset) return <Navigate to="/" replace />;
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      <SidebarContext.Provider value={() => setMobileOpen(true)}>
+        <AppSidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+          <div className="mx-auto max-w-6xl">
+            <Outlet />
+          </div>
+        </main>
+      </SidebarContext.Provider>
+    </div>
   );
 }
 

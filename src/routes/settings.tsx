@@ -3,7 +3,7 @@ import {
   Bell,
   Database,
   Gauge,
-  Baby,
+  LogOut,
   RefreshCcw,
   Settings2,
   ShoppingBasket,
@@ -11,6 +11,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { PageHeader } from "@/components/page-header";
 import { Card, SectionTitle, Chip, Toggle, Disclaimer, PrimaryButton } from "@/components/kit";
@@ -62,7 +63,7 @@ function SectionNumber({ n }: { n: number }) {
 
 function SettingsPage() {
   const openSidebar = useOpenSidebar();
-  const { baby, updateBaby, pantry } = useApp();
+  const { baby, updateBaby, pantry, signOut, userEmail, authBusy } = useApp();
 
   const [mealsPerDay, setMealsPerDay] = useState(3);
   const [prefs, setPrefs] = useState({
@@ -104,8 +105,8 @@ function SettingsPage() {
             </div>
             <div className="divide-y divide-border">
               <SettingsRow
-                title={baby.parentName}
-                sub="Parent account"
+                title={baby.parentName || "Parent account"}
+                sub={userEmail ?? "Signed in"}
                 right={<Chip tone="sage">You</Chip>}
               />
               <SettingsRow
@@ -118,15 +119,23 @@ function SettingsPage() {
                 }
               />
               <SettingsRow
-                title="Add another baby"
-                sub="Ira plans separately for each little one"
+                title="Log out"
+                sub="You'll need your email and password next time"
                 right={
-                  <Link
-                    to="/onboarding"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted"
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={() => {
+                      void signOut().catch((error: unknown) => {
+                        toast.error(
+                          error instanceof Error ? error.message : "Couldn't log out. Please try again.",
+                        );
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
                   >
-                    <Baby className="size-3.5" /> Set up
-                  </Link>
+                    <LogOut className="size-3.5" /> Log out
+                  </button>
                 }
               />
             </div>

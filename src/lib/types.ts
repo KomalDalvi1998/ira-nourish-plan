@@ -40,6 +40,8 @@ export interface BabyProfile {
   dislikes: string[];
   allergies: string[];
   feedingGoals: string[];
+  /** Names collected at onboarding; catalog matches also live in food_introductions. */
+  foodsIntroduced?: string[];
 }
 
 /* --------------------------------- foods --------------------------------- */
@@ -173,17 +175,54 @@ export type MealReaction = "loved" | "okay" | "disliked";
  * "didn't enjoy it" teaches the planner, while physical reactions feed the
  * safety reviewer and may warrant a pediatrician note.
  */
+export interface MealLogIngredient {
+  name: string;
+  quantity: number | null;
+  unit: string | null;
+  grams: number | null;
+  foodId: string | null;
+  catalogName?: string | null;
+  sortOrder: number;
+  includedInNutrition: boolean;
+  excludeReason?: string;
+}
+
+export interface NutrientTotals {
+  energy_kcal: number;
+  protein_g: number;
+  carbohydrate_g: number | null;
+  fat_g: number;
+  fiber_g: number | null;
+  iron_mg: number | null;
+  calcium_mg: number | null;
+}
+
+export interface NutritionEstimate {
+  status: "estimated" | "unavailable";
+  amountEaten: MealAmount;
+  amountEatenFactor: number;
+  includedCount: number;
+  totalCount: number;
+  excluded: { name: string; reason: string }[];
+  message: string;
+  prepared?: NutrientTotals;
+  estimated?: NutrientTotals;
+}
+
 export interface MealLog {
   id: string;
+  mealId?: string | null;
   mealName: string;
   image: string;
   dateLabel: string;
   timeLabel: string;
   amount: MealAmount;
   reaction: MealReaction;
-  feelings: string[]; // mood/behaviour, e.g. ["Happy & active"]
-  physicalReactions?: string[]; // e.g. ["Rash or irritation"] — safety signal
+  feelings: string[];
+  physicalReactions?: string[];
   notes?: string;
+  ingredients?: MealLogIngredient[];
+  nutritionEstimate?: NutritionEstimate;
 }
 
 /* --------------------------------- pantry -------------------------------- */
@@ -197,7 +236,10 @@ export interface PantryItem {
   category: PantryCategory;
   qty?: string;
   status: PantryStatus;
-  expiresIn?: string; // "2 days"
+  /** ISO calendar date from the pantry_items.expires_at column. */
+  expiresAt?: string | null;
+  /** Derived display label, e.g. "2 days". */
+  expiresIn?: string;
 }
 
 export interface ShoppingItem {
