@@ -37,6 +37,35 @@ The MVP brings together the following product areas:
 - Baby Profiles
 - Ask Ira — AI assistant prototype
 
+## Application Screenshots
+
+### Dashboard
+![Ira Dashboard](public/images/Ira%20Dashboard_%20Nourishing%20Little%20Ones.png)
+
+### Daily Meal Planner
+![Today's Plan](public/images/Ira%20Dashboard_%20Nourishing%20Little%20Ones.png)
+
+### Food Library
+![Food Library](public/images/Ira%20Food%20Library%20Dashboard.png)
+
+### Ask Ira
+![Ask Ira](public/images/Ask%20Ira_%20Personalized%20Baby%20Meal%20Guidance.png)
+
+### Pantry & Grocery Management
+![Pantry](public/images/Ira%20Grocery%20%26%20Pantry%20Dashboard.png)
+
+### Feeding Tracking
+![Tracking](public/images/Ira%20Tracking%20Dashboard%20Overview.png)
+
+### Meal Logging
+![Meal Logging](public/images/Ira%20Baby%20Meal%20Logging%20Dashboard.png)
+
+### Child Profile
+![Child Profile](public/images/Ira%20Child%20Profile%20Dashboard.png)
+
+### Recipe Details
+![Recipe Details](public/images/Apple%20Cinnamon%20Dalia%20Recipe%20Dashboard.png)
+
 ## 🤖 AI Integration & Current Status
 
 AI is an important part of Ira's product direction.
