@@ -211,6 +211,7 @@ export interface NutritionEstimate {
 
 export interface MealLog {
   id: string;
+  loggedAt?: string;
   mealId?: string | null;
   mealName: string;
   image: string;

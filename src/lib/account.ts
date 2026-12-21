@@ -1,4 +1,4 @@
-import anviAvatar from "@/assets/brand/anvi-avatar.jpg";
+import anviAvatar from "@/assets/brand/anvi-avatar.png";
 import { shortAge } from "@/lib/baby";
 import type { BabyGender, BabyProfile, OnboardingDraft } from "@/lib/types";
 

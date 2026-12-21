@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -16,7 +16,7 @@ import { InsightCard, MealCard, ReminderRow, TipCard } from "@/components/cards"
 import { useOpenSidebar } from "./__root";
 import { useApp } from "@/lib/store";
 import { loadTodaysPlan } from "@/lib/meal-plans";
-import { dailyTip, homeInsight, trackingStats } from "@/lib/demo-data";
+import { dailyTip } from "@/lib/demo-data";
 import type { Meal } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { bucketOf, byDue, isoDay } from "@/lib/reminders";
@@ -55,7 +55,86 @@ const quickActions = [
 
 function HomePage() {
   const openSidebar = useOpenSidebar();
-  const { baby, mealLogs, reminders, toggleReminder, userId } = useApp();
+  const { baby, mealLogs, introductions, reminders, toggleReminder, userId } = useApp();
+
+const weeklyVariety = useMemo(() => {
+  const today = new Date();
+
+  // Start the week on Monday.
+  const mondayOffset = today.getDay() === 0 ? -6 : 1 - today.getDay();
+
+  const monday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + mondayOffset
+  );
+
+  const toDateKey = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+  const todayKey = toDateKey(today);
+  const weeklyFoods = new Set<string>();
+
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + index);
+
+    const dateKey = toDateKey(date);
+    const dailyFoods = new Set<string>();
+
+    mealLogs.forEach((log) => {
+      if (!log.loggedAt) return;
+
+      const loggedDate = new Date(log.loggedAt);
+
+      if (Number.isNaN(loggedDate.getTime())) return;
+      if (toDateKey(loggedDate) !== dateKey) return;
+
+      (log.ingredients ?? []).forEach((ingredient) => {
+        const name = ingredient.name.trim();
+        if (!name) return;
+
+        const foodKey = ingredient.foodId?.trim() || name.toLowerCase();
+
+        dailyFoods.add(foodKey);
+        weeklyFoods.add(foodKey);
+      });
+    });
+
+    return {
+      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+      foods: dailyFoods.size,
+      isToday: dateKey === todayKey,
+    };
+  });
+
+  return {
+    days,
+    totalFoods: weeklyFoods.size,
+  };
+}, [mealLogs]);
+const homeInsight = useMemo(() => {
+  const totalFoods = new Set(
+    introductions.map((food) =>
+      food.foodId || food.name.trim().toLowerCase()
+    )
+  ).size;
+
+  if (totalFoods === 0) {
+    return {
+      id: "home-insight",
+      title: "Ira noticed",
+      body: `Let's begin recording ${baby.name}'s food journey. Every new food is a little discovery.`,
+    };
+  }
+
+  return {
+    id: "home-insight",
+    title: "Ira noticed",
+    body: `${baby.name} has ${totalFoods} different food introductions recorded so far. Keep exploring new flavours at a comfortable pace.`,
+  };
+}, [introductions, baby.name]);
+
   const [hidingReminders, setHidingReminders] = useState<Set<string>>(new Set());
   const [todayMeals, setTodayMeals] = useState<Meal[]>([]);
   const [planLoading, setPlanLoading] = useState(true);
@@ -189,32 +268,46 @@ const handleReminderToggle = async (id: string) => {
 
           {/* Weekly variety */}
           <Card>
-            <SectionTitle
-              title="This week's food variety"
-              sub={`${trackingStats.foodsIntroduced} foods introduced so far`}
-              linkTo="/tracking"
-              linkLabel="Tracking"
-            />
-            <div className="flex items-end justify-between gap-2">
-              {trackingStats.weeklyVariety.map((d, i) => (
-                <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="text-[10px] font-bold text-muted-foreground">{d.foods}</span>
-                  <div
-                    className={cn(
-                      "w-full max-w-9 rounded-t-lg",
-                      i === trackingStats.weeklyVariety.length - 2 ? "bg-primary" : "bg-sage"
-                    )}
-                    style={{ height: `${d.foods * 12 + 10}px` }}
-                  />
-                  <span className="text-[10px] font-semibold text-muted-foreground">{d.day}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Six different foods on Tuesday — a lovely spread. I'll keep rotating so {baby.name}{" "}
-              never eats the same day twice.
-            </p>
-          </Card>
+  <SectionTitle
+    title="This week's food variety"
+    sub={`${weeklyVariety.totalFoods} different foods logged this week`}
+    linkTo="/tracking"
+    linkLabel="Tracking"
+  />
+
+  <div className="flex items-end justify-between gap-2">
+    {weeklyVariety.days.map((d) => (
+      <div
+        key={d.day}
+        className="flex flex-1 flex-col items-center gap-1.5"
+      >
+        <span className="text-[10px] font-bold text-muted-foreground">
+          {d.foods}
+        </span>
+
+        <div
+          className={cn(
+            "w-full max-w-9 rounded-t-lg",
+            d.isToday ? "bg-primary" : "bg-sage"
+          )}
+          style={{
+            height: `${d.foods * 12 + 10}px`,
+          }}
+        />
+
+        <span className="text-[10px] font-semibold text-muted-foreground">
+          {d.day}
+        </span>
+      </div>
+    ))}
+  </div>
+
+  <p className="mt-3 text-xs text-muted-foreground">
+    {weeklyVariety.totalFoods > 0
+      ? "Foods are counted from your logged meals. Each food is counted once per day."
+      : "No foods have been logged this week yet. Log a meal to start tracking food variety."}
+  </p>
+</Card>
         </div>
 
         {/* Right rail */}

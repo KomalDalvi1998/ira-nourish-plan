@@ -336,6 +336,7 @@ export function toMealLog(row: MealLogRow): MealLog {
 
   return {
     id: row.id,
+    loggedAt: row.logged_at,
     mealName: meal?.name?.trim() || snapName.trim() || "Logged meal",
     image: meal?.image_url || snapImage || "",
     dateLabel: dateLabel(row.logged_at),

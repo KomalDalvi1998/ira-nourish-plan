@@ -23,7 +23,7 @@ import type {
 import { isoDay } from "./reminders";
 
 
-import anviAvatar from "@/assets/brand/anvi-avatar.jpg";
+import anviAvatar from "@/assets/brand/anvi-avatar.png";
 
 import ragiPorridge from "@/assets/meals/ragi-porridge.jpg";
 import moongDalKhichdi from "@/assets/meals/moong-dal-khichdi.jpg";
